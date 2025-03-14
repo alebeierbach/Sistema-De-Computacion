@@ -7,4 +7,4 @@
 
 ## Tareas
 
-(*[Tarea N° 1](SistemaDeComputacion/Informes/Tarea1.pdf))
+*[Tarea N° 1](/Informes/Tarea1.pdf)
