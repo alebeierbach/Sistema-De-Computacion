@@ -5,6 +5,12 @@
 * Javier Alejandro Jorge
 * Lamberti, Germán Andrés
 
+## Integrantes
+* Arrieta, Gabriel
+* Beierbach, Alejandro
+* Mugni, Juan Mauricio
+
 ## Tareas
 
 *[Tarea N° 1](/Informes/Tarea1.pdf)
+*[Tarea N° 2](/Informes/Tarea2.pdf) -Aun no hay nada
