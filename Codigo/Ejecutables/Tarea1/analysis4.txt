@@ -1,0 +1,9 @@
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total           
+ time   seconds   seconds    calls   s/call   s/call  name    
+ 57.70     11.61    11.61        1    11.61    12.33  func1
+ 35.24     18.70     7.09        1     7.09     7.09  func2
+  3.58     19.42     0.72        1     0.72     0.72  new_func1
+  3.48     20.12     0.70                             main
