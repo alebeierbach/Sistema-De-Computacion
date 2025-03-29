@@ -1,1 +1,67 @@
 *.odt
+*.ods
+
+# Ignorar archivos y carpetas generados por el framework de Espressif
+**/build/
+**/sdkconfig
+**/sdkconfig.old
+
+# Ignorar archivos generados por Visual Studio Code
+**/.vscode/
+*.code-workspace
+
+# Ignorar archivos de configuración de contenedores de desarrollo
+**/.devcontainer/
+
+# Ignorar archivos de compilación y objetos
+**/*.o
+**/*.a
+**/*.bin
+**/*.elf
+**/*.map
+**/*.d
+**/*.lst
+**/*.log
+
+# Ignorar archivos de depuración
+**/*.su
+**/*.idb
+**/*.pdb
+
+# Ignorar archivos de entorno virtual y dependencias
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+
+# Ignorar archivos de usuario
+**/*.swp
+**/*.swo
+**/*~
+**/*.bak
+**/*.tmp
+
+# Ignorar archivos de configuración de git
+.gitattributes
+.gitmodules
+
+# Ignorar archivos de documentación generados
+**/docs/_build/
+**/docs/_static/
+**/docs/_templates/
+
+# Ignorar archivos de datos y logs
+**/data/
+**/logs/
+
+# Ignorar archivos específicos de CMake
+**/CMakeLists.txt.user
+**/CMakeCache.txt
+**/cmake_install.cmake
+**/Makefile
+**/CMakeFiles/
+
+# Ignorar archivos de sistema
+.DS_Store
+Thumbs.db
