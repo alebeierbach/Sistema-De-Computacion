@@ -12,6 +12,6 @@
 
 ## Tareas
 
-*[Tarea N° 1](/Informes/Tarea1.pdf)
-*[Tarea N° 2](/Informes/Tarea2.pdf)
-*[Tarea N° 3]()
+* [Tarea N° 1](/Informes/Tarea1.pdf)
+* [Tarea N° 2](/Informes/Tarea2.pdf)
+* [Tarea N° 3]()
