@@ -14,4 +14,5 @@
 
 * [Tarea N° 1 - Mugni](/Informes/Tarea1.pdf)
 * [Tarea N° 2](/Informes/Tarea2.pdf)
+* [Tarea N° 3](/Informes/Tarea3.pdf)
 
