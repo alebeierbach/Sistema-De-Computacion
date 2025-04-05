@@ -1,5 +1,7 @@
 *.odt
 *.ods
+*.doc
+*.dox
 
 # Ignorar archivos y carpetas generados por el framework de Espressif
 **/build/
@@ -15,6 +17,7 @@
 
 # Ignorar archivos de compilación y objetos
 **/*.o
+**/*.so
 **/*.a
 **/*.bin
 **/*.elf
