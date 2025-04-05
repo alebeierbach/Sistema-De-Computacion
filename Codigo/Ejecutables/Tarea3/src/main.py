@@ -141,6 +141,8 @@ def plot_graph():
     plt.legend()
     plt.grid(True)
 
+    #werfw
+
     # Clear previous canvas (if exists)
     if hasattr(root, 'canvas'):
         root.canvas.get_tk_widget().destroy()
