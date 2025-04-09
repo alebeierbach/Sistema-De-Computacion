@@ -110,16 +110,18 @@ def calculate_gini():
 # It retrieves Gini index data from the 'gini_dict' dictionary and plots them on a single graph.
 # The function sets the Y-axis ticks to integer values separated by one.
 def plot_graph():
+    # Crear una nueva ventana (toplevel) separada
+    graph_window = tk.Toplevel(root)
+    graph_window.title("GINI Index Graph")
+
     plt.figure(figsize=(8, 6))
-    
     all_sorted_values = []
-    
+
     for country, gini_over_years in gini_dict.items():
         years = list(map(int, gini_over_years.keys()))
         values = list(gini_over_years.values())
         
         try:
-            # Sort the years in ascending order
             sorted_years, sorted_values = zip(*sorted(zip(years, values)))
         except ValueError:
             print(f"No data available for {country}")
@@ -127,32 +129,22 @@ def plot_graph():
 
         plt.plot(sorted_years, sorted_values, label=country)
         all_sorted_values.extend(sorted_values)
-    
+
     min_value = min(all_sorted_values)
     max_value = max(all_sorted_values)
-    
-    # Set Y ticks to be integers separated by 1
+
     plt.yticks(range(int(min_value), int(max_value) + 1, 1))
     plt.xticks(range(min(years), max(years) + 1, 1))
-    
     plt.xlabel('Year')
     plt.ylabel('GINI Index')
     plt.title('GINI Index Over Years')
     plt.legend()
     plt.grid(True)
 
-    #werfw
-
-    # Clear previous canvas (if exists)
-    if hasattr(root, 'canvas'):
-        root.canvas.get_tk_widget().destroy()
-
-    # Create a canvas to embed the plot in the Tkinter GUI
-    root.canvas = FigureCanvasTkAgg(plt.gcf(), master=root)
-    root.canvas.draw()
-    root.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
-
-    button_calculate.pack(side=tk.BOTTOM, pady=(10, 20)) 
+    # Embed plot in new Tkinter window
+    canvas = FigureCanvasTkAgg(plt.gcf(), master=graph_window)
+    canvas.draw()
+    canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
 
 
 # @brief Create the graphical user interface (GUI) for the GINI index calculator.
