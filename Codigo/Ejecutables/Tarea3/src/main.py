@@ -161,24 +161,33 @@ def create_gui():
     root = tk.Tk()
     root.title("Country GINI Index Calculator")
 
-    # Add margin and padding to the listbox
-    listbox_frame = tk.Frame(root, padx=20, pady=20)
-    listbox_frame.pack(fill=tk.BOTH, expand=True)  # Fill entire space
-    listbox_font = ('Helvetica', 14, 'bold')  # Set the font family and size
-    listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)  # Apply font to listbox
+    # === Frame general ===
+    main_frame = tk.Frame(root, padx=20, pady=20)
+    main_frame.pack(fill=tk.BOTH, expand=True)
+
+    # === Listbox con scroll y bordes bonitos ===
+    listbox_frame = tk.LabelFrame(main_frame, text="Select up to 5 countries", padx=10, pady=10, font=('Helvetica', 12, 'bold'))
+    listbox_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+    # Scrollbar
+    scrollbar = tk.Scrollbar(listbox_frame)
+    scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+    listbox_font = ('Helvetica', 13)
+    listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font, yscrollcommand=scrollbar.set, height=15)
     for country in countries:
         listbox.insert(tk.END, country['name'])
-    listbox.pack(fill=tk.BOTH, expand=True)  # Fill entire space
+    listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+    scrollbar.config(command=listbox.yview)
 
-    # Create a button frame to ensure the button stays visible
+    # === Botón ===
     button_frame = tk.Frame(root)
     button_frame.pack(fill=tk.X)
-    button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
-    button_calculate.pack(side=tk.BOTTOM)
+    button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini, font=('Helvetica', 12, 'bold'), bg="#4CAF50", fg="white", padx=10, pady=5)
+    button_calculate.pack(pady=(10, 20))
 
-    # Bind a function to the window close event to ensure proper termination
+    # Evento de cerrar ventana
     root.protocol("WM_DELETE_WINDOW", on_closing)
-
     root.mainloop()
 
 
