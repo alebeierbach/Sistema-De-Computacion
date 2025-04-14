@@ -25,6 +25,11 @@
 **/*.d
 **/*.lst
 **/*.log
+**/*.out
+**/*.exe
+**/*.dll
+**/Ej_overflow_1
+**/Ej_overflow_2
 
 # Ignorar archivos de depuración
 **/*.su
@@ -65,6 +70,13 @@
 **/Makefile
 **/CMakeFiles/
 
+
+# Archivos de depuración o dumps
+core
+**/*.core
+**/*.stackdump
+
 # Ignorar archivos de sistema
 .DS_Store
 Thumbs.db
+
