@@ -1,9 +1,9 @@
 # Sistema de Computación
 
 ## Profesores
-* Miguel Ángel Solinas
-* Javier Alejandro Jorge
-* Lamberti, Germán Andrés
+* Mag. Ing. Solinas, Miguel Ángel
+* Ing. Jorge, Javier Alejandro
+* Ing. Lamberti, Germán Andrés
 
 ## Integrantes
 * Arrieta, Gabriel
