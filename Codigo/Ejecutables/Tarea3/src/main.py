@@ -25,16 +25,52 @@ import requests
 import ctypes
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, simpledialog
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
 
-# Load the library and define the argument and return types of the C function
-libgini = ctypes.CDLL('../include/libgini_asm.so')
-libgini._gini_manipulation.argtypes = [ctypes.c_float]
-libgini._gini_manipulation.restype = ctypes.c_int
+libgini = None
+gini_function = None
 
+def choose_backend():
+    def set_backend(choice):
+        nonlocal selected_backend
+        selected_backend = choice
+        backend_window.destroy()
 
+    selected_backend = None
+    backend_window = tk.Tk()
+    backend_window.title("Seleccionar backend")
+
+    label = tk.Label(backend_window, text="¿Con qué backend querés ejecutar?")
+    label.pack(padx=20, pady=10)
+
+    btn_asm = tk.Button(backend_window, text="ASM", width=15, command=lambda: set_backend("asm"))
+    btn_asm.pack(pady=5)
+
+    btn_c = tk.Button(backend_window, text="C", width=15, command=lambda: set_backend("c"))
+    btn_c.pack(pady=5)
+
+    backend_window.mainloop()
+    return selected_backend
+
+def init_library():
+    global libgini, gini_function
+
+    lib_path = "../include/libgini_asm.so"  # La misma lib contiene ambas funciones
+    libgini = ctypes.CDLL(lib_path)
+
+    libgini._gini_manipulation_asm.argtypes = [ctypes.c_float]
+    libgini._gini_manipulation_asm.restype = ctypes.c_int
+
+    libgini._gini_manipulation_C.argtypes = [ctypes.c_float]
+    libgini._gini_manipulation_C.restype = ctypes.c_int
+
+    backend = choose_backend()
+    if backend == "c":
+        gini_function = libgini._gini_manipulation_C
+    else:
+        gini_function = libgini._gini_manipulation_asm
 # @brief Manipulates the Gini index from a C function
 #
 # @paran:
@@ -42,8 +78,7 @@ libgini._gini_manipulation.restype = ctypes.c_int
 # @return:
 #     int: The manipulated Gini index value.
 def _gini_manipulation(num):
-    return libgini._gini_manipulation(num)
-
+    return gini_function(num)
 
 # @brief Retrieves the Gini index value for a given country code.
 #
@@ -55,15 +90,14 @@ def get_gini(country_code):
     try:
         url = f"https://api.worldbank.org/v2/en/country/{country_code}/indicator/SI.POV.GINI?format=json&date=2011:2020&per_page=32500&page=1"
         response = requests.get(url)
-        response.raise_for_status()  # Raise an exception for HTTP errors
+        response.raise_for_status()
         data = response.json()
 
-        # Sin assembler
-        # gini_values = {entry['date']: entry['value'] for entry in data[1] if entry.get('value') is not None}
+        gini_values = {
+            entry['date']: _gini_manipulation(float(entry['value']))
+            for entry in data[1] if entry.get('value') is not None
+        }
 
-        # Con assembler
-        gini_values = {entry['date']: _gini_manipulation(float(entry['value'])) for entry in data[1] if entry.get('value') is not None}
-       
         return gini_values
     except (requests.RequestException, IndexError, ValueError) as e:
         print(f"Error fetching Gini index for {country_code}: {e}")
@@ -221,5 +255,6 @@ if __name__ == "__main__":
     # The JSON file contains a list of country names and alpha-3 codes
     with open("../data/countries.json") as json_file:
         countries = json.load(json_file)
-
+    
+    init_library()
     create_gui()
