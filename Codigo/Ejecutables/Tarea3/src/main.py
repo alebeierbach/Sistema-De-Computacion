@@ -100,7 +100,6 @@ def calculate_gini():
 
     plot_graph()
 
-
 # @brief Plot the Gini index values over the years for selected countries.
 #
 # @param None
@@ -110,47 +109,54 @@ def calculate_gini():
 # It retrieves Gini index data from the 'gini_dict' dictionary and plots them on a single graph.
 # The function sets the Y-axis ticks to integer values separated by one.
 def plot_graph():
-    plt.figure(figsize=(8, 6))
-    
+    global graph_window, graph_canvas, fig, ax, canvas
+
+    # Crear ventana solo si no existe o fue cerrada
+    if graph_window is None or not graph_window.winfo_exists():
+        graph_window = tk.Toplevel()
+        graph_window.title("GINI Index Graph")
+
+        graph_canvas = tk.Frame(graph_window)
+        graph_canvas.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
+
+        fig, ax = plt.subplots(figsize=(8, 6))
+        canvas = FigureCanvasTkAgg(fig, master=graph_canvas)
+        canvas.draw()
+        canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+
+    # Limpiar solo el gráfico, no destruir el widget
+    ax.clear()
+
     all_sorted_values = []
-    
+
     for country, gini_over_years in gini_dict.items():
         years = list(map(int, gini_over_years.keys()))
         values = list(gini_over_years.values())
-        
+
         try:
-            # Sort the years in ascending order
             sorted_years, sorted_values = zip(*sorted(zip(years, values)))
         except ValueError:
             print(f"No data available for {country}")
             continue
 
-        plt.plot(sorted_years, sorted_values, label=country)
+        ax.plot(sorted_years, sorted_values, label=country)
         all_sorted_values.extend(sorted_values)
-    
-    min_value = min(all_sorted_values)
-    max_value = max(all_sorted_values)
-    
-    # Set Y ticks to be integers separated by 1
-    plt.yticks(range(int(min_value), int(max_value) + 1, 1))
-    plt.xticks(range(min(years), max(years) + 1, 1))
-    
-    plt.xlabel('Year')
-    plt.ylabel('GINI Index')
-    plt.title('GINI Index Over Years')
-    plt.legend()
-    plt.grid(True)
 
-    # Clear previous canvas (if exists)
-    if hasattr(root, 'canvas'):
-        root.canvas.get_tk_widget().destroy()
+    if all_sorted_values:
+        min_value = int(min(all_sorted_values))
+        max_value = int(max(all_sorted_values))
+        ax.set_yticks(range(min_value, max_value + 1, 1))
+        ax.set_xticks(range(min(years), max(years) + 1, 1))
 
-    # Create a canvas to embed the plot in the Tkinter GUI
-    root.canvas = FigureCanvasTkAgg(plt.gcf(), master=root)
-    root.canvas.draw()
-    root.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
+    ax.set_xlabel('Year')
+    ax.set_ylabel('GINI Index')
+    ax.set_title('GINI Index Over Years')
+    ax.legend()
+    ax.grid(True)
 
-    button_calculate.pack(side=tk.BOTTOM, pady=(10, 20)) 
+    # Redibujar sin destruir
+    canvas.draw()
+
 
 
 # @brief Create the graphical user interface (GUI) for the GINI index calculator.
@@ -205,6 +211,11 @@ def on_closing():
 
 if __name__ == "__main__":
     gini_dict = {}
+    graph_window = None
+    graph_canvas = None
+    fig = None
+    ax = None
+    canvas = None
 
     # Load country list from JSON file
     # The JSON file contains a list of country names and alpha-3 codes
