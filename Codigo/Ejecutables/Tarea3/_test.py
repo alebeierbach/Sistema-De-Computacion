@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import patch, Mock
-from debug.debug import get_flag_image, flag_cache
+from debug.debug import get_flag_image, flag_cache, load_countries_from_github
 
 @patch("debug.debug.ImageTk.PhotoImage")
 @patch("debug.debug.Image.open")
@@ -92,3 +92,33 @@ def test_get_flag_image_invalid_country(mock_get, mock_open, mock_photoimage):
     
     # Asegurarse de que la función devuelva None si el país no es válido.
     assert flag is None
+
+@patch("debug.debug.requests.get")
+def test_load_countries_success(mock_get):
+    """
+    Simula una respuesta exitosa de la API de países.
+    """
+    mock_response = Mock()
+    mock_response.json.return_value = [
+        {"alpha2": "us", "alpha3": "usa", "name": "United States"},
+        {"alpha2": "ar", "alpha3": "arg", "name": "Argentina"}
+    ]
+    mock_response.raise_for_status = Mock()
+    mock_get.return_value = mock_response
+
+    countries = load_countries_from_github()
+
+    assert len(countries) == 2
+    assert countries[0]["alpha2"] == "US"
+    assert countries[0]["name"] == "United States"
+    assert countries[0]["flag"] is None
+
+@patch("debug.debug.requests.get")
+def test_load_countries_error(mock_get):
+    """
+    Simula un fallo en la solicitud (por ejemplo, sin conexión).
+    """
+    mock_get.side_effect = Exception("Falla de conexión")
+
+    countries = load_countries_from_github()
+    assert countries == []
