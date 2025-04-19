@@ -1,7 +1,9 @@
 import pytest
+import requests
 from unittest.mock import patch, Mock, MagicMock
 from debug.debug import get_flag_image, flag_cache, load_countries_from_github, choose_backend
 from debug.debug import init_library
+from debug.debug import _gini_manipulation, get_gini
 
 @patch("debug.debug.ImageTk.PhotoImage")
 @patch("debug.debug.Image.open")
@@ -203,7 +205,7 @@ def test_init_library_backend_asm(mock_choose_backend, mock_cdll):
     Simula que el usuario elige "asm" y comprueba que gini_function se asigne a libgini._gini_manipulation_asm.
     """
     from debug import debug
-    
+
     mock_choose_backend.return_value = "asm"
 
     mock_lib = MagicMock()
@@ -227,3 +229,116 @@ def test_init_library_invalid_backend(mock_choose_backend, mock_cdll):
 
     with pytest.raises(RuntimeError, match="No se seleccionó ningún backend"):
         init_library()
+
+def test__gini_manipulation_calls_gini_function():
+    from debug import debug
+
+    # Creamos un mock que reemplaza gini_function
+    mock_func = MagicMock(return_value=42)
+
+    # Lo inyectamos como si fuera la función real
+    debug.gini_function = mock_func
+
+    # Llamamos a la función que queremos testear
+    result = _gini_manipulation(3.14)
+
+    # Verificamos que haya sido llamada con el parámetro correcto
+    mock_func.assert_called_once_with(3.14)
+
+    # Verificamos que haya devuelto el valor esperado
+    assert result == 42
+
+# Test para verificar el funcionamiento de get_gini cuando todo está bien
+@patch("requests.get")
+@patch("debug.debug._gini_manipulation")
+def test_get_gini_valid_response(mock_gini_manipulation, mock_requests):
+    """
+    Simula una respuesta válida de la API del Banco Mundial y verifica que los valores
+    del índice de Gini sean procesados correctamente.
+    """
+    # Datos simulados para la respuesta de la API
+    mock_api_response = {
+        "page": 1,
+        "pages": 1,
+        "per_page": 50,
+        "total": 1,
+        "source": {"id": 2, "value": "World Development Indicators"},
+        "data": [
+            {"id": "SI.POV.GINI", "value": 32.1, "date": "2011"},
+            {"id": "SI.POV.GINI", "value": 33.4, "date": "2012"},
+            {"id": "SI.POV.GINI", "value": 30.9, "date": "2013"},
+        ]
+    }
+
+    # Simulamos que la API responde con un status 200 y los datos proporcionados
+    mock_requests.return_value.status_code = 200
+    mock_requests.return_value.json.return_value = [None, mock_api_response["data"]]
+
+    # Simulamos el comportamiento de _gini_manipulation
+    mock_gini_manipulation.return_value = 100
+
+    # Llamamos a la función
+    country_code = "USA"
+    result = get_gini(country_code)
+
+    # Verificamos que la manipulación de valores haya ocurrido correctamente
+    mock_gini_manipulation.assert_any_call(32.1)  # Comprobamos que fue llamada con 32.1
+    mock_gini_manipulation.assert_any_call(33.4)  # Comprobamos que fue llamada con 33.4
+    mock_gini_manipulation.assert_any_call(30.9)  # Comprobamos que fue llamada con 30.9
+
+    assert result == {
+        "2011": 100,
+        "2012": 100,
+        "2013": 100
+    }
+
+# Test para verificar que get_gini maneja errores al hacer la solicitud HTTP
+@patch("requests.get")
+def test_get_gini_request_error(mock_requests):
+    """
+    Simula un error en la solicitud HTTP (por ejemplo, un error de conexión)
+    y verifica que get_gini maneje el error correctamente.
+    """
+    # Simulamos que la solicitud da un error de conexión
+    mock_requests.side_effect = requests.RequestException("Error de conexión")
+
+    result = get_gini("USA")
+
+    # Verificamos que el resultado sea None cuando hay un error
+    assert result is None
+
+# Test para verificar que get_gini maneja datos inválidos correctamente
+@patch("requests.get")
+@patch("debug.debug._gini_manipulation")
+def test_get_gini_invalid_data(mock_gini_manipulation, mock_requests):
+    """
+    Simula que la API devuelve datos inválidos (por ejemplo, valores no numéricos)
+    y verifica que get_gini maneje estos casos correctamente.
+    """
+    # Datos simulados con un valor no numérico
+    mock_api_response = {
+        "page": 1,
+        "pages": 1,
+        "per_page": 50,
+        "total": 1,
+        "source": {"id": 2, "value": "World Development Indicators"},
+        "data": [
+            {"id": "SI.POV.GINI", "value": "Invalid", "date": "2011"},
+            {"id": "SI.POV.GINI", "value": 35.4, "date": "2012"},
+        ]
+    }
+
+    # Simulamos que la API responde con datos que tienen un valor no numérico
+    mock_requests.return_value.status_code = 200
+    mock_requests.return_value.json.return_value = [None, mock_api_response["data"]]
+
+    # Simulamos el comportamiento de _gini_manipulation
+    mock_gini_manipulation.return_value = 100
+
+    # Llamamos a la función
+    country_code = "USA"
+    result = get_gini(country_code)
+
+    # Verificamos que el valor no numérico haya sido ignorado y solo el valor válido fue procesado
+    mock_gini_manipulation.assert_called_with(35.4)
+    assert result == {"2012": 100}

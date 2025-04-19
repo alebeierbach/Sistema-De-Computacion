@@ -171,3 +171,80 @@ def init_library():
         gini_function = libgini._gini_manipulation_asm
     else:
         raise RuntimeError("No se seleccionó ningún backend.")
+    
+def _gini_manipulation(num):
+    """
+    Manipula el valor de entrada usando la función `gini_function` seleccionada.
+
+    Esta función recibe un número y lo pasa a través de la función correspondiente a la variable global
+    `gini_function`, que puede ser la versión en ASM o en C, dependiendo de la elección del usuario.
+
+    Args:
+        num (float): El número que se va a procesar por la función `gini_function`.
+
+    Returns:
+        int: El resultado de la manipulación, según la función seleccionada (ASM o C).
+    """
+    return gini_function(num)
+
+def get_gini(country_code):
+    """
+    Obtiene el valor del índice de Gini para un código de país dado desde la API del Banco Mundial.
+
+    Realiza una solicitud HTTP a la API del Banco Mundial ('https://api.worldbank.org/v2/en/') para obtener 
+    los datos del índice de Gini para un país específico. Si la respuesta es válida y contiene datos, 
+    la función manipula los valores usando la función correspondiente (ASM o C) y los devuelve organizados por año.
+
+    Args:
+        country_code (str): El código alfa-3 del país, como 'USA' para Estados Unidos.
+
+    Returns:
+        dict or None: Un diccionario con los años como claves y los valores del índice de Gini manipulados
+        como valores. Devuelve `None` si no hay datos disponibles o si ocurre un error.
+        
+    Raises:
+        requests.RequestException: Si hay un error en la solicitud HTTP.
+        IndexError, ValueError: Si los datos de la respuesta no son válidos.
+    """
+
+    try:
+        # Construye la URL para la API del Banco Mundial
+        url = f"https://api.worldbank.org/v2/en/country/{country_code}/indicator/SI.POV.GINI?format=json&date=2011:2020&per_page=32500&page=1"
+        
+        # Realiza la petición HTTP
+        response = requests.get(url)
+        response.raise_for_status()  # Lanza excepción si la respuesta no fue 200
+
+        data = response.json()  # Parsea la respuesta JSON
+
+        # Verifica que la respuesta tenga al menos dos elementos y que el segundo sea una lista de datos
+        if len(data) < 2 or not isinstance(data[1], list):
+            print(f"{country_code} no tiene datos válidos en la respuesta de la API.")
+            return None
+
+        # Extrae los valores disponibles y les aplica la función de manipulación (C o ASM)
+        gini_values = {}
+        for entry in data[1]:
+            value = entry.get('value')
+            if value is not None:
+                try:
+                    # Asegurarse de que el valor sea numérico y que _gini_manipulation devuelva un valor válido
+                    manipulated_value = _gini_manipulation(float(value))
+                    if manipulated_value is not None and isinstance(manipulated_value, (int, float)):
+                        gini_values[entry['date']] = manipulated_value
+                    else:
+                        print(f"Valor no graficable para {country_code} en el año {entry['date']}: {manipulated_value}")
+                except (ValueError, TypeError) as e:
+                    print(f"Error al procesar el valor para {country_code} en el año {entry['date']}: {e}")
+                    continue
+
+        # Si después del filtrado no quedó nada, también lo tratamos como sin datos útiles
+        if not gini_values:
+            print(f"{country_code} no tiene datos disponibles para los años seleccionados.")
+            return None
+
+        return gini_values
+
+    except (requests.RequestException, IndexError, ValueError) as e:
+        print(f"Error fetching Gini index for {country_code}: {e}")
+        return None  # Si algo falla, devuelve None
