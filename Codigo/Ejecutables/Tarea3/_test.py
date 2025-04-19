@@ -1,6 +1,7 @@
 import pytest
 from unittest.mock import patch, Mock, MagicMock
 from debug.debug import get_flag_image, flag_cache, load_countries_from_github, choose_backend
+from debug.debug import init_library
 
 @patch("debug.debug.ImageTk.PhotoImage")
 @patch("debug.debug.Image.open")
@@ -174,3 +175,55 @@ def test_choose_backend_c(mock_label, mock_button, mock_tk):
 
     assert backend == "c"
     mock_window.destroy.assert_called_once()
+
+@patch("debug.debug.ctypes.CDLL")
+@patch("debug.debug.choose_backend")
+def test_init_library_backend_c(mock_choose_backend, mock_cdll):
+    """
+    Simula que el usuario elige el backend "c" y verifica que la función gini_function 
+    quede apuntando a libgini._gini_manipulation_C.
+    """
+    from debug import debug
+
+    mock_choose_backend.return_value = "c"
+
+    # Crear un mock de la librería con funciones simuladas
+    mock_lib = MagicMock()
+    mock_cdll.return_value = mock_lib
+
+    debug.init_library()
+
+    # Verificamos que gini_function haya sido seteada a la función en C
+    assert debug.gini_function == mock_lib._gini_manipulation_C
+
+@patch("debug.debug.ctypes.CDLL")
+@patch("debug.debug.choose_backend")
+def test_init_library_backend_asm(mock_choose_backend, mock_cdll):
+    """
+    Simula que el usuario elige "asm" y comprueba que gini_function se asigne a libgini._gini_manipulation_asm.
+    """
+    from debug import debug
+    
+    mock_choose_backend.return_value = "asm"
+
+    mock_lib = MagicMock()
+    mock_cdll.return_value = mock_lib
+    debug.init_library()
+
+    init_library()
+
+    assert debug.gini_function == mock_lib._gini_manipulation_asm
+
+@patch("debug.debug.ctypes.CDLL")
+@patch("debug.debug.choose_backend")
+def test_init_library_invalid_backend(mock_choose_backend, mock_cdll):
+    """
+    Simula una elección inválida (por ejemplo "python") y verifica que se dispare 
+    un RuntimeError con el mensaje esperado.
+    """
+    mock_choose_backend.return_value = "python"  # Valor inválido
+
+    mock_cdll.return_value = MagicMock()
+
+    with pytest.raises(RuntimeError, match="No se seleccionó ningún backend"):
+        init_library()

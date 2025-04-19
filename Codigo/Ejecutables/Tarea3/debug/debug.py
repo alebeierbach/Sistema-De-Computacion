@@ -4,9 +4,13 @@ from PIL import Image, ImageTk
 import requests
 from io import BytesIO
 import tkinter as tk
+import ctypes
 
 # Cache: Diccionario global para almacenar las imágenes de las banderas que ya han sido descargadas.
 flag_cache = {}
+
+# --- Variables globales ---
+gini_function = None
 
 # URL base para obtener las banderas
 FLAGS_BASE_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/flags/48x48/"
@@ -131,3 +135,39 @@ def choose_backend():
 
     backend_window.mainloop()  # Inicia el loop de la interfaz gráfica hasta que se cierre
     return selected_backend  # Devuelve la opción que eligió el usuario ("asm" o "c")
+
+def init_library():
+    """
+    Inicializa la biblioteca compartida y asigna la función correspondiente según el backend seleccionado.
+
+    Esta función carga una biblioteca compartida (.so) usando ctypes y configura los tipos de los
+    argumentos y el valor de retorno para las funciones en ensamblador y C. Luego, le permite al usuario
+    elegir qué backend usar (ASM o C) y asigna la función adecuada (según la elección) a la variable
+    global `gini_function`.
+
+    Raises:
+        RuntimeError: Si no se selecciona un backend válido (ni ASM ni C).
+    """
+    global libgini, gini_function  # Usa las variables globales para acceder desde otros lados
+
+    lib_path = "../include/libgini_asm.so"  # Ruta al archivo de la biblioteca compartida (.so)
+    libgini = ctypes.CDLL(lib_path)  # Carga la biblioteca usando ctypes
+
+    # Define los tipos de argumentos y retorno para la función en ensamblador
+    libgini._gini_manipulation_asm.argtypes = [ctypes.c_float]  # Acepta un float como parámetro
+    libgini._gini_manipulation_asm.restype = ctypes.c_int       # Devuelve un int
+
+    # Define los tipos de argumentos y retorno para la función en C
+    libgini._gini_manipulation_C.argtypes = [ctypes.c_float]
+    libgini._gini_manipulation_C.restype = ctypes.c_int
+
+    # Llama a la función para que el usuario elija qué backend usar (ASM o C)
+    backend = choose_backend()
+
+    # Según la elección del usuario, asigna la función correspondiente a gini_function
+    if backend == "c":
+        gini_function = libgini._gini_manipulation_C
+    elif backend == "asm":
+        gini_function = libgini._gini_manipulation_asm
+    else:
+        raise RuntimeError("No se seleccionó ningún backend.")
