@@ -25,7 +25,7 @@ from io import BytesIO
 
 # --- Constantes para las URLs de GitHub ---
 COUNTRIES_DATA_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/countries/en/countries.json"
-FLAGS_BASE_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/flags/24x24/"
+FLAGS_BASE_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/flags/48x48/"
 
 # --- Variables globales ---
 libgini = None
@@ -76,23 +76,6 @@ def load_countries_from_github():
                 "name": info.get("name", ""),
                 "flag": None  # La cargaremos luego
             }
-
-            # Cargar bandera desde GitHub (24x24 PNG)
-            # flag_url = f"{FLAGS_BASE_URL}{info['alpha2'].lower()}.png"
-            # print(f"Intentando cargar bandera de {country['name']} desde: {flag_url}")
-            # # Retrasar la carga de las banderas hasta que el root esté listo
-            # if root:  # Comprobamos si root está definido
-            #     try:
-            #         flag_response = requests.get(flag_url)
-            #         flag_response.raise_for_status()
-            #         img = Image.open(BytesIO(flag_response.content)).resize((24, 24))
-            #         country["flag"] = ImageTk.PhotoImage(img)
-            #     except requests.exceptions.RequestException as e:
-            #         print(f"No se pudo cargar la bandera de {country['name']}. Error de solicitud: {e}")
-            #         country["flag"] = None
-            #     except Exception as e:
-            #         print(f"No se pudo cargar la bandera de {country['name']}. Error desconocido: {e}")
-            #         country["flag"] = None
 
             countries.append(country)
 
@@ -222,12 +205,22 @@ def get_gini(country_code):
         if len(data) < 2 or not isinstance(data[1], list):
             print(f"{country_code} no tiene datos válidos en la respuesta de la API.")
             return None
-        
+
         # Extrae los valores disponibles y les aplica la función de manipulación (C o ASM)
-        gini_values = {
-            entry['date']: _gini_manipulation(float(entry['value']))
-            for entry in data[1] if entry.get('value') is not None
-        }
+        gini_values = {}
+        for entry in data[1]:
+            value = entry.get('value')
+            if value is not None:
+                try:
+                    # Asegurarse de que el valor sea numérico y que _gini_manipulation devuelva un valor válido
+                    manipulated_value = _gini_manipulation(float(value))
+                    if manipulated_value is not None and isinstance(manipulated_value, (int, float)):
+                        gini_values[entry['date']] = manipulated_value
+                    else:
+                        print(f"Valor no graficable para {country_code} en el año {entry['date']}: {manipulated_value}")
+                except (ValueError, TypeError) as e:
+                    print(f"Error al procesar el valor para {country_code} en el año {entry['date']}: {e}")
+                    continue
 
         # Si después del filtrado no quedó nada, también lo tratamos como sin datos útiles
         if not gini_values:
@@ -268,12 +261,15 @@ def calculate_gini():
         messagebox.showwarning("Warning", "Please select at least one country.")
         return
 
-    gini_dict.clear()  # Limpia el diccionario previo
-    valid_countries = 0  # Contador para países con datos válidos
+    valid_countries = len(gini_dict)  # Contamos los países ya graficados
 
     for index in selected_countries:
         country = countries[index]
         country_name = country['name']
+
+        # Si el país ya está graficado, lo omitimos para evitar duplicados
+        if country_name in gini_dict:
+            continue
 
         # Si el país ya se sabe que no tiene datos, omitirlo sin mostrar mensaje
         if country_name in no_data_countries:
@@ -281,11 +277,36 @@ def calculate_gini():
 
         gini_over_years = get_gini(country['alpha3'])
         if gini_over_years is not None and gini_over_years:  # Solo si hay datos válidos
-            if valid_countries < 5:  # Asegura no superar el límite de 5 países con datos
-                gini_dict[country_name] = gini_over_years
-                valid_countries += 1
-            else:
-                messagebox.showwarning("Warning", f"Maximum 5 countries with available data reached. Skipping {country_name}.")
+            # Procesar los datos para verificar que sean realmente graficables
+            years = list(map(int, gini_over_years.keys()))
+            values = list(gini_over_years.values())
+
+            try:
+                # Asegurarse de que todos los valores sean numéricos y graficables
+                if not all(isinstance(v, (int, float)) for v in values):
+                    raise ValueError("Algunos valores no son numéricos o graficables")
+                
+                # Verificar que haya al menos 2 puntos de datos para graficar
+                if len(years) < 2:
+                    no_data_countries.add(country_name)
+                    messagebox.showinfo("Info", f"Insufficient data for {country_name}: At least 2 data points are required to plot.")
+                    continue
+
+                sorted_years, sorted_values = zip(*sorted(zip(years, values)))
+                if sorted_years and sorted_values:  # Asegurarse de que haya datos válidos
+                    if valid_countries < 5:  # Asegura no superar el límite de 5 países con datos
+                        gini_dict[country_name] = gini_over_years
+                        valid_countries += 1
+                    else:
+                        messagebox.showwarning("Warning", f"Maximum 5 countries with available data reached. Skipping {country_name}.")
+                else:
+                    # Si no hay datos válidos después de procesar, lo tratamos como "sin datos"
+                    no_data_countries.add(country_name)
+                    messagebox.showinfo("Info", f"No valid data available for {country_name} after processing.")
+            except ValueError:
+                # Si falla el procesamiento (por ejemplo, no hay datos válidos), lo tratamos como "sin datos"
+                no_data_countries.add(country_name)
+                messagebox.showinfo("Info", f"No valid data available for {country_name} after processing.")
         else:
             # Agregar el país a la lista de no_data_countries y mostrar mensaje solo la primera vez
             no_data_countries.add(country_name)
@@ -297,40 +318,16 @@ def calculate_gini():
 
     plot_graph()
 
-    # global no_data_countries  # Usar la lista global
-    # selected_countries = listbox.curselection()
-    # if not selected_countries:
-    #     messagebox.showwarning("Warning", "Please select at least one country.")
-    #     return
-
-    # gini_dict.clear()  # Limpia el diccionario previo
-    # valid_countries = 0  # Contador para países con datos válidos
-
-    # for index in selected_countries:
-    #     country = countries[index]
-    #     country_name = country['name']
-
-    #     # Si el país ya se sabe que no tiene datos, omitirlo sin mostrar mensaje
-    #     if country_name in no_data_countries:
-    #         continue
-
-    #     gini_over_years = get_gini(country['alpha3'])
-    #     if gini_over_years is not None and gini_over_years:  # Solo si hay datos válidos
-    #         if valid_countries < 5:  # Asegura no superar el límite de 5 países con datos
-    #             gini_dict[country_name] = gini_over_years
-    #             valid_countries += 1
-    #         else:
-    #             messagebox.showwarning("Warning", f"Maximum 5 countries with available data reached. Skipping {country_name}.")
-    #     else:
-    #         # Agregar el país a la lista de no_data_countries y mostrar mensaje solo la primera vez
-    #         no_data_countries.add(country_name)
-    #         messagebox.showinfo("Info", f"No data available for {country_name}.")
-
-    # if not gini_dict:
-    #     messagebox.showwarning("Warning", "No valid data available for selected countries.")
-    #     return
-
-    # plot_graph()
+def clear_graph():
+    global gini_dict
+    gini_dict.clear()
+    if ax is not None:
+        ax.clear()
+        ax.set_xlabel('Year')
+        ax.set_ylabel('GINI Index')
+        ax.set_title('GINI Index Over Years')
+        ax.grid(True)
+        canvas.draw()
 
 def plot_graph():
     """
@@ -364,8 +361,17 @@ def plot_graph():
         canvas.draw()
         canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
-    # Limpiar solo el gráfico, no destruir el widget
-    ax.clear()
+        # En plot_graph(), después de crear graph_canvas
+        clear_button = tk.Button(graph_canvas, text="Clear Graph", command=clear_graph)
+        clear_button.pack(side=tk.BOTTOM, pady=5)
+    else:
+        # Limpiar solo las líneas y leyendas, pero mantener otros elementos como etiquetas
+        for line in ax.get_lines():
+            line.remove()
+        ax.get_legend().remove() if ax.get_legend() else None
+    
+    # # Limpiar solo el gráfico, no destruir el widget
+    # ax.clear()
 
     all_sorted_values = []
     all_years = []  # Agregado
@@ -375,21 +381,44 @@ def plot_graph():
         values = list(gini_over_years.values())
 
         try:
+            # Asegurarse de que todos los valores sean numéricos y graficables
+            if not all(isinstance(v, (int, float)) for v in values):
+                raise ValueError("Algunos valores no son numéricos o graficables")
+            
+            # Verificar que haya al menos 2 puntos de datos para graficar
+            if len(years) < 2:
+                del gini_dict[country]
+                print(f"Removed {country} from gini_dict: Insufficient data (less than 2 points).")
+                continue
+            
             sorted_years, sorted_values = zip(*sorted(zip(years, values)))
-        except ValueError:
-            print(f"No data available for {country}")
-            continue
-
-        ax.plot(sorted_years, sorted_values, label=country)
-        all_sorted_values.extend(sorted_values)
-        all_years.extend(sorted_years)  # Agregado
+            if sorted_years and sorted_values:  # Asegurarse de que haya datos válidos
+                ax.plot(sorted_years, sorted_values, label=country)
+                all_sorted_values.extend(sorted_values)
+                all_years.extend(sorted_years)
+            else:
+                # Si no hay datos válidos, eliminamos el país de gini_dict
+                del gini_dict[country]
+                print(f"Removed {country} from gini_dict due to no valid data after processing.")
+        except (ValueError, TypeError) as e:
+            # Si falla el procesamiento, eliminamos el país de gini_dict
+            del gini_dict[country]
+            print(f"Removed {country} from gini_dict due to error: {e}")
 
     if all_sorted_values and all_years:  # Solo si hay datos
         min_value = int(min(all_sorted_values))
         max_value = int(max(all_sorted_values))
         ax.set_yticks(range(min_value, max_value + 1, 1))
         ax.set_xticks(range(min(all_years), max(all_years) + 1, 1))
-
+    else:
+        ax.set_xlabel('Year')
+        ax.set_ylabel('GINI Index')
+        ax.set_title('GINI Index Over Years')
+        ax.grid(True)
+        canvas.draw()
+        return
+    
+    # Configurar etiquetas y leyenda (se recrean para reflejar todos los países)
     ax.set_xlabel('Year')
     ax.set_ylabel('GINI Index')
     ax.set_title('GINI Index Over Years')
@@ -417,78 +446,6 @@ def create_gui(countries):
         - Llama a `calculate_gini()` cuando el usuario presiona el botón "Get GINI".
         - Llama a `on_closing()` cuando el usuario cierra la ventana.
     """
-    # global listbox, root, button_calculate
-
-    # root = tk.Tk()
-    # root.title("Country GINI Index Calculator")
-
-    # # Frame for the search bar and listbox
-    # listbox_frame = tk.Frame(root, padx=20, pady=20)
-    # listbox_frame.pack(fill=tk.BOTH, expand=True)  # Fill entire space
-
-    # listbox_font = ('Helvetica', 14, 'bold')  # Set the font family and size
-    # listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)  # Apply font to listbox
-    # for country in countries:
-    #     listbox.insert(tk.END, country['name'])
-    # listbox.pack(fill=tk.BOTH, expand=True)  # Fill entire space
-
-    # # Create a button frame to ensure the button stays visible
-    # button_frame = tk.Frame(root)
-    # button_frame.pack(fill=tk.X)
-    # button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
-    # button_calculate.pack(side=tk.BOTTOM)
-
-    # # Bind a function to the window close event to ensure proper termination
-    # root.protocol("WM_DELETE_WINDOW", on_closing)
-
-    # root.mainloop()
-    # global listbox, root, button_calculate
-
-    # root = tk.Tk()
-    # root.title("Country GINI Index Calculator")
-
-    # # Frame principal que contiene la lista y la bandera
-    # main_frame = tk.Frame(root, padx=20, pady=20)
-    # main_frame.pack(fill=tk.BOTH, expand=True)
-
-    # # Frame para el Listbox (colgado de main_frame)
-    # listbox_frame = tk.Frame(main_frame)
-    # listbox_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
-    # listbox_font = ('Helvetica', 14, 'bold')
-    # listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)
-    # for country in countries:
-    #     listbox.insert(tk.END, country['name'])
-    # listbox.pack(fill=tk.BOTH, expand=True)
-
-    # # Frame para la bandera (también colgado de main_frame)
-    # flag_frame = tk.Frame(main_frame, padx=20)
-    # flag_frame.pack(side=tk.RIGHT, fill=tk.Y)
-
-    # flag_label = tk.Label(flag_frame)
-    # flag_label.pack(pady=10)
-
-    # # Mostrar la bandera al seleccionar un país
-    # def on_country_select(event):
-    #     selected_indices = listbox.curselection()
-    #     if selected_indices:
-    #         first_index = selected_indices[0]
-    #         selected_country = countries[first_index]
-    #         flag_image = selected_country.get("flag")
-    #         if flag_image:
-    #             flag_label.config(image=flag_image)
-    #             flag_label.image = flag_image  # Evita que Python la elimine por recolección de basura
-
-    # listbox.bind("<<ListboxSelect>>", on_country_select)
-
-    # # Botón inferior
-    # button_frame = tk.Frame(root)
-    # button_frame.pack(fill=tk.X)
-    # button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
-    # button_calculate.pack(side=tk.BOTTOM)
-
-    # root.protocol("WM_DELETE_WINDOW", on_closing)
-    # root.mainloop()
     global listbox, root, button_calculate
 
     root = tk.Tk()
@@ -500,7 +457,7 @@ def create_gui(countries):
             flag_url = f"{FLAGS_BASE_URL}{country['alpha2'].lower()}.png"
             response = requests.get(flag_url)
             response.raise_for_status()
-            img = Image.open(BytesIO(response.content)).resize((24, 24))
+            img = Image.open(BytesIO(response.content)).resize((48, 48))
             country["flag"] = ImageTk.PhotoImage(img)
         except Exception as e:
             print(f"No se pudo cargar la bandera de {country['name']}: {e}")
@@ -515,17 +472,20 @@ def create_gui(countries):
     listbox_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     listbox_font = ('Helvetica', 14, 'bold')
-    listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)
+    # listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)
+    listbox = tk.Listbox(listbox_frame, selectmode=tk.SINGLE, font=listbox_font)
     for country in countries:
         listbox.insert(tk.END, country['name'])
     listbox.pack(fill=tk.BOTH, expand=True)
 
     # Frame para la bandera (también colgado de main_frame)
     flag_frame = tk.Frame(main_frame, padx=20)
-    flag_frame.pack(side=tk.RIGHT, fill=tk.Y)
+    # flag_frame.pack(side=tk.RIGHT, fill=tk.Y)
+    flag_frame.pack(side=tk.RIGHT, fill=tk.Y, expand=True)
 
     flag_label = tk.Label(flag_frame)
-    flag_label.pack(pady=10)
+    # flag_label.pack(pady=10)
+    flag_label.pack(expand=True)  # Center the label within the frame
 
     # Mostrar la bandera al seleccionar un país
     def on_country_select(event):
@@ -537,6 +497,8 @@ def create_gui(countries):
             if flag_image:
                 flag_label.config(image=flag_image)
                 flag_label.image = flag_image
+            else:
+                flag_label.config(image='')  # Clear the flag if none exists
 
     listbox.bind("<<ListboxSelect>>", on_country_select)
 
@@ -544,7 +506,8 @@ def create_gui(countries):
     button_frame = tk.Frame(root)
     button_frame.pack(fill=tk.X)
     button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
-    button_calculate.pack(side=tk.BOTTOM)
+    # button_calculate.pack(side=tk.BOTTOM)
+    button_calculate.pack(side=tk.BOTTOM, pady=10)
 
     root.protocol("WM_DELETE_WINDOW", on_closing)
     root.mainloop()
