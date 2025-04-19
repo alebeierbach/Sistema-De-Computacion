@@ -3,6 +3,7 @@
 from PIL import Image, ImageTk
 import requests
 from io import BytesIO
+import tkinter as tk
 
 # Cache: Diccionario global para almacenar las imágenes de las banderas que ya han sido descargadas.
 flag_cache = {}
@@ -95,3 +96,38 @@ def load_countries_from_github():
     except Exception as e:
         print(f"Error al cargar países: {e}")
         return []
+
+def choose_backend():
+    """
+    Función que crea una ventana para que el usuario elija entre dos backends disponibles: ASM o C.
+
+    Esta función usa Tkinter para mostrar una interfaz gráfica en la que el usuario puede seleccionar entre
+    dos opciones (ASM o C). Luego de la selección, la ventana se cierra y se devuelve la elección del usuario.
+
+    Returns:
+        str: El backend seleccionado por el usuario. Puede ser "asm" o "c".
+    """
+    # Función interna que se ejecuta cuando se elige un backend (ASM o C)
+    def set_backend(choice):
+        nonlocal selected_backend  # Accede a la variable selected_backend de la función padre
+        selected_backend = choice  # Guarda la elección del usuario
+        backend_window.destroy()   # Cierra la ventana de selección
+
+    selected_backend = None  # Variable para guardar la elección del backend
+    backend_window = tk.Tk()  # Crea una nueva ventana principal de Tkinter
+    backend_window.title("Seleccionar backend")  # Título de la ventana
+
+    # Texto explicativo en la ventana
+    label = tk.Label(backend_window, text="¿Con qué backend querés ejecutar?")
+    label.pack(padx=20, pady=10)
+
+    # Botón para elegir ASM
+    btn_asm = tk.Button(backend_window, text="ASM", width=15, command=lambda: set_backend("asm"))
+    btn_asm.pack(pady=5)
+
+    # Botón para elegir C
+    btn_c = tk.Button(backend_window, text="C", width=15, command=lambda: set_backend("c"))
+    btn_c.pack(pady=5)
+
+    backend_window.mainloop()  # Inicia el loop de la interfaz gráfica hasta que se cierre
+    return selected_backend  # Devuelve la opción que eligió el usuario ("asm" o "c")

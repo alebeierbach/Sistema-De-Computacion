@@ -1,6 +1,6 @@
 import pytest
-from unittest.mock import patch, Mock
-from debug.debug import get_flag_image, flag_cache, load_countries_from_github
+from unittest.mock import patch, Mock, MagicMock
+from debug.debug import get_flag_image, flag_cache, load_countries_from_github, choose_backend
 
 @patch("debug.debug.ImageTk.PhotoImage")
 @patch("debug.debug.Image.open")
@@ -122,3 +122,55 @@ def test_load_countries_error(mock_get):
 
     countries = load_countries_from_github()
     assert countries == []
+
+@patch("debug.debug.tk.Tk")
+@patch("debug.debug.tk.Button")
+@patch("debug.debug.tk.Label")
+def test_choose_backend_asm(mock_label, mock_button, mock_tk):
+    """
+    Simula que el usuario presiona el botón "ASM".
+    Evita que se abra una ventana real.
+    """
+    # Mock de la ventana
+    mock_window = MagicMock()
+    mock_tk.return_value = mock_window
+
+    # Simular que se presiona el botón ASM (simula set_backend("asm"))
+    def button_side_effect(*args, **kwargs):
+        btn_mock = MagicMock()
+        if kwargs.get("text") == "ASM":
+            kwargs["command"]()  # Simulamos que se clickea automáticamente
+        return btn_mock
+
+    # Hacemos que Button ejecute el comando automáticamente
+    mock_button.side_effect = button_side_effect
+
+    backend = choose_backend()
+
+    assert backend == "asm"
+    mock_window.destroy.assert_called_once()
+
+@patch("debug.debug.tk.Tk")
+@patch("debug.debug.tk.Button")
+@patch("debug.debug.tk.Label")
+def test_choose_backend_c(mock_label, mock_button, mock_tk):
+    """
+    Test para simular que el usuario elige "C" en la ventana
+    """
+    # Mock de la ventana
+    mock_window = MagicMock()
+    mock_tk.return_value = mock_window
+
+    # Simular que se presiona el botón C (simula set_backend("c"))
+    def button_side_effect(*args, **kwargs):
+        btn_mock = MagicMock()
+        if kwargs.get("text") == "C":
+            kwargs["command"]()
+        return btn_mock
+
+    mock_button.side_effect = button_side_effect
+
+    backend = choose_backend()
+
+    assert backend == "c"
+    mock_window.destroy.assert_called_once()
