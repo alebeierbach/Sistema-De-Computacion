@@ -1,24 +1,18 @@
-# ------------------------------------------------------------------------------------------------------------------
-# Archivo: main.py
-#
-# Autores:  
-#           Arrieta, Gabriel
-#           Beierbach, Alejandro
-#           Mugni, Juan Mauricio
-#
-# Fecha: Friday, April 04 2025
-#
-# Descripción:
-#   
-# Este script obtiene el índice GINI de los países seleccionados y proporciona una interfaz gráfica 
-# de usuario para mostrar los datos.
-# Una vez obtenido el índice GINI, se llama a una función C desde este script de Python para procesar 
-# los datos con ensamblador y el valor final se devuelve a la interfaz gráfica de usuario.
-#
-# Fuente de datos: 
-# - World Bank API: https://api.worldbank.org/v2/en/
-# - Countries JSON: https://github.com/stefangabos/world_countries/tree/master
-# ------------------------------------------------------------------------------------------------------------------
+"""
+Fecha: Saturday, April 19 2025
+
+Descripción:
+    Este script obtiene el índice GINI de los países seleccionados desde la API del Banco Mundial 
+    y proporciona una interfaz gráfica de usuario para mostrar los datos. Utiliza una API local 
+    para obtener la lista de países, y en caso de falla, recurre a un archivo JSON local como 
+    fuente alternativa. Los datos del índice GINI son recuperados desde la API del Banco Mundial 
+    (https://api.worldbank.org/v2/en/), se procesa mediante una función en lenguaje C, invocada desde Python,
+    para aplicar manipulaciones con código ensamblador. El resultado final se muestra en la interfaz gráfica.
+
+Fuente de datos:
+    - World Bank API: https://api.worldbank.org/v2/en/
+    - Countries JSON: https://github.com/stefangabos/world_countries/tree/master
+"""
 
 import json
 import requests
@@ -31,10 +25,18 @@ import matplotlib.pyplot as plt
 
 libgini = None
 gini_function = None
-# Agregar una lista global para rastrear países sin datos
-no_data_countries = set()
+no_data_countries = set() # Agregar una lista global para rastrear países sin datos
 
 def choose_backend():
+    """
+    Función que crea una ventana para que el usuario elija entre dos backends disponibles: ASM o C.
+
+    Esta función usa Tkinter para mostrar una interfaz gráfica en la que el usuario puede seleccionar entre
+    dos opciones (ASM o C). Luego de la selección, la ventana se cierra y se devuelve la elección del usuario.
+
+    Returns:
+        str: El backend seleccionado por el usuario. Puede ser "asm" o "c".
+    """
     # Función interna que se ejecuta cuando se elige un backend (ASM o C)
     def set_backend(choice):
         nonlocal selected_backend  # Accede a la variable selected_backend de la función padre
@@ -61,6 +63,17 @@ def choose_backend():
     return selected_backend  # Devuelve la opción que eligió el usuario ("asm" o "c")
 
 def init_library():
+    """
+    Inicializa la biblioteca compartida y asigna la función correspondiente según el backend seleccionado.
+
+    Esta función carga una biblioteca compartida (.so) usando ctypes y configura los tipos de los
+    argumentos y el valor de retorno para las funciones en ensamblador y C. Luego, le permite al usuario
+    elegir qué backend usar (ASM o C) y asigna la función adecuada (según la elección) a la variable
+    global `gini_function`.
+
+    Raises:
+        RuntimeError: Si no se selecciona un backend válido (ni ASM ni C).
+    """
     global libgini, gini_function  # Usa las variables globales para acceder desde otros lados
 
     lib_path = "../include/libgini_asm.so"  # Ruta al archivo de la biblioteca compartida (.so)
@@ -85,29 +98,41 @@ def init_library():
     else:
         raise RuntimeError("No se seleccionó ningún backend.")
 
-# @brief Manipulates the Gini index from a C function
-# 
-# @param:
-#     num (float): The Gini index value.
-# @return:
-#     int: The manipulated Gini index value.
-# Es una capa de abstracción entre Python y el backend en C/ASM.
 def _gini_manipulation(num):
+    """
+    Manipula el valor de entrada usando la función `gini_function` seleccionada.
+
+    Esta función recibe un número y lo pasa a través de la función correspondiente a la variable global
+    `gini_function`, que puede ser la versión en ASM o en C, dependiendo de la elección del usuario.
+
+    Args:
+        num (float): El número que se va a procesar por la función `gini_function`.
+
+    Returns:
+        int: El resultado de la manipulación, según la función seleccionada (ASM o C).
+    """
     return gini_function(num)
 
-# @brief Retrieves the Gini index value for a given country code.
-#
-# @param:
-#     country_code (str): The alpha-3 country code.
-# @return:
-#     float or None: The Gini index value if available, None otherwise.
-# @brief Retrieves the Gini index value for a given country code.
-#
-# @param:
-#     country_code (str): The alpha-3 country code.
-# @return:
-#     float or None: The Gini index value if available, None otherwise.
 def get_gini(country_code):
+    """
+    Obtiene el valor del índice de Gini para un código de país dado desde la API del Banco Mundial.
+
+    Realiza una solicitud HTTP a la API del Banco Mundial ('https://api.worldbank.org/v2/en/') para obtener 
+    los datos del índice de Gini para un país específico. Si la respuesta es válida y contiene datos, 
+    la función manipula los valores usando la función correspondiente (ASM o C) y los devuelve organizados por año.
+
+    Args:
+        country_code (str): El código alfa-3 del país, como 'USA' para Estados Unidos.
+
+    Returns:
+        dict or None: Un diccionario con los años como claves y los valores del índice de Gini manipulados
+        como valores. Devuelve `None` si no hay datos disponibles o si ocurre un error.
+        
+    Raises:
+        requests.RequestException: Si hay un error en la solicitud HTTP.
+        IndexError, ValueError: Si los datos de la respuesta no son válidos.
+    """
+
     try:
         # Construye la URL para la API del Banco Mundial
         url = f"https://api.worldbank.org/v2/en/country/{country_code}/indicator/SI.POV.GINI?format=json&date=2011:2020&per_page=32500&page=1"
@@ -119,7 +144,6 @@ def get_gini(country_code):
         data = response.json()  # Parsea la respuesta JSON
 
         # Verifica que la respuesta tenga al menos dos elementos y que el segundo sea una lista de datos
-        # !
         if len(data) < 2 or not isinstance(data[1], list):
             print(f"{country_code} no tiene datos válidos en la respuesta de la API.")
             return None
@@ -131,7 +155,6 @@ def get_gini(country_code):
         }
 
         # Si después del filtrado no quedó nada, también lo tratamos como sin datos útiles
-        # !
         if not gini_values:
             print(f"{country_code} no tiene datos disponibles para los años seleccionados.")
             return None
@@ -142,16 +165,26 @@ def get_gini(country_code):
         print(f"Error fetching Gini index for {country_code}: {e}")
         return None  # Si algo falla, devuelve None
 
-# @brief Calculate the Gini index for the selected countries.
-# 
-# @param: None
-# @returns: None
-#
-# This function retrieves the Gini index values for each selected country and stores 
-# them in the 'gini_dict' dictionary.
-# It ensures that at least one country is selected from the listbox and limits the 
-# selection to five countries.
 def calculate_gini():
+    """
+    Calcula el índice de Gini para los países seleccionados usando datos de la API del Banco Mundial 
+    y almacena los resultados en el diccionario `gini_dict`.
+
+    Esta función obtiene los valores del índice de Gini para cada país seleccionado desde la interfaz gráfica
+    y los guarda en un diccionario. La selección de países está limitada a cinco, y la función maneja países
+    sin datos disponibles, asegurando que solo se muestren aquellos con datos válidos.
+
+    Returns:
+        None: La función no devuelve ningún valor. Los resultados se almacenan en el diccionario global `gini_dict`.
+
+    Raises:
+        None: La función maneja errores internamente con mensajes de advertencia o información a través de la interfaz gráfica.
+
+    Side effects:
+        - Modifica el diccionario global `gini_dict`.
+        - Modifica la lista global `no_data_countries` para incluir los países sin datos.
+        - Muestra advertencias e información al usuario a través de cuadros de mensaje.
+    """
     global no_data_countries  # Usar la lista global
     selected_countries = listbox.curselection()
     if not selected_countries:
@@ -187,15 +220,23 @@ def calculate_gini():
 
     plot_graph()
 
-# @brief Plot the Gini index values over the years for selected countries.
-#
-# @param None
-# @returns None
-#
-# This function plots the Gini index values over the years for each selected country.
-# It retrieves Gini index data from the 'gini_dict' dictionary and plots them on a single graph.
-# The function sets the Y-axis ticks to integer values separated by one.
 def plot_graph():
+    """
+    Dibuja el gráfico del índice de Gini (obtenido desde la API del Banco Mundial) para los países seleccionados.
+
+    Esta función genera un gráfico utilizando `matplotlib` que muestra la evolución del índice de Gini a lo largo de los años
+    para los países almacenados en el diccionario `gini_dict`. Si la ventana del gráfico no existe o ha sido cerrada, se crea una nueva.
+
+    El gráfico se actualiza con los datos actuales, mostrando una línea por cada país, con los años en el eje X y el índice de Gini
+    en el eje Y. También ajusta las escalas de los ejes según los valores disponibles.
+
+    Returns:
+        None: La función no devuelve ningún valor. El gráfico se dibuja directamente en una ventana de la interfaz gráfica.
+
+    Side effects:
+        - Modifica la ventana y el lienzo globales `graph_window`, `graph_canvas`, y `canvas`.
+        - Redibuja el gráfico en la ventana si ya existe o si se crea una nueva.
+    """
     global graph_window, graph_canvas, fig, ax, canvas
 
     # Crear ventana solo si no existe o fue cerrada
@@ -246,17 +287,24 @@ def plot_graph():
     # Redibujar sin destruir
     canvas.draw()
 
-
-
-# @brief Create the graphical user interface (GUI) for the GINI index calculator.
-#
-# @param None
-# @returns None
-#
-# This function creates the GUI window using Tkinter.
-# It includes a listbox to display selectable countries, a "Get GINI" button to trigger 
-# the calculation, and handles the window close event to ensure proper termination.
 def create_gui():
+    """
+    Crea la interfaz gráfica de usuario (GUI) para seleccionar países y calcular el índice de Gini.
+
+    Esta función crea una ventana con un cuadro de lista (Listbox) para que el usuario seleccione múltiples países
+    y un botón para calcular el índice de Gini para los países seleccionados. Además, gestiona el diseño y disposición
+    de los elementos en la ventana principal.
+
+    La función también establece una acción para cuando se cierre la ventana de la aplicación, asegurando la correcta terminación.
+
+    Returns:
+        None: La función no devuelve ningún valor. Inicia el bucle de eventos de la interfaz gráfica.
+
+    Side effects:
+        - Crea la ventana principal (`root`), el cuadro de lista (`listbox`), y el botón (`button_calculate`).
+        - Llama a `calculate_gini()` cuando el usuario presiona el botón "Get GINI".
+        - Llama a `on_closing()` cuando el usuario cierra la ventana.
+    """
     global listbox, root, button_calculate
 
     root = tk.Tk()
@@ -283,22 +331,40 @@ def create_gui():
 
     root.mainloop()
 
-
-
-# @brief Handle the window closing event.
-#
-# @param None
-# @returns None
-#
-# This function is called when the user closes the Tkinter window.
-# It destroys the Tkinter window, closes all matplotlib figures, and quits the Tkinter main loop, 
-# allowing the script to exit gracefully.
 def on_closing():
+    """
+    Maneja el evento de cierre de la ventana de Tkinter.
+
+    Esta función se llama cuando el usuario cierra la ventana principal de la interfaz gráfica. 
+    Destruye la ventana de Tkinter, cierra todas las figuras de matplotlib y finaliza el bucle principal de Tkinter,
+    permitiendo que el script termine de manera ordenada.
+
+    Returns:
+        None: La función no devuelve ningún valor. Realiza tareas de limpieza y termina el bucle de la interfaz.
+
+    Side effects:
+        - Destruye la ventana de Tkinter (`root`).
+        - Cierra todas las figuras de matplotlib.
+        - Termina el bucle principal de la interfaz gráfica (`root.quit()`).
+    """
     root.destroy()
     plt.close('all')
     root.quit()
 
 def get_countries_from_api():
+    """
+    Obtiene la lista de países desde una API local.
+
+    Esta función realiza una solicitud HTTP GET a un servidor local para obtener la lista de países. 
+    Si la solicitud es exitosa, devuelve la respuesta en formato JSON. En caso de error, captura la excepción 
+    y muestra un mensaje de error, retornando una lista vacía.
+
+    Returns:
+        list: Una lista de países en formato JSON, o una lista vacía si ocurre un error.
+
+    Raises:
+        requests.RequestException: Si ocurre un error durante la solicitud HTTP.
+    """
     try:
         response = requests.get("http://127.0.0.1:5000/paises")
         response.raise_for_status()
