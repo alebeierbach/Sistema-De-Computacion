@@ -13,20 +13,97 @@ Fuente de datos:
     - World Bank API: https://api.worldbank.org/v2/en/
     - Countries JSON: https://github.com/stefangabos/world_countries/tree/master
 """
-
 import json
-import requests
 import ctypes
-
-import tkinter as tk
-from tkinter import messagebox, simpledialog
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
 
+import requests
+import tkinter as tk
+from tkinter import messagebox
+from PIL import Image, ImageTk
+from io import BytesIO
+
+# --- Constantes para las URLs de GitHub ---
+COUNTRIES_DATA_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/countries/en/countries.json"
+FLAGS_BASE_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/flags/24x24/"
+
+
+# --- Variables globales ---
 libgini = None
 gini_function = None
 no_data_countries = set() # Agregar una lista global para rastrear países sin datos
+gini_dict = {}
+graph_window = None
+graph_canvas = None
+fig = None
+ax = None
+canvas = None
+countries = []  # Lista de países cargada desde GitHub
+selected_country = None
+root = None  # Inicia con None, se definirá después cuando crees la ventana
 
+# Cache
+flag_cache = {}  # Diccionario global para almacenar las imágenes
+
+def get_flag_image(alpha2):
+    """Devuelve una imagen de la bandera a partir del código alpha2."""
+    if alpha2 in flag_cache:
+        return flag_cache[alpha2]
+
+    flag_url = f"{FLAGS_BASE_URL}{alpha2.lower()}.png"
+    try:
+        response = requests.get(flag_url)
+        img = Image.open(BytesIO(response.content)).resize((24, 24))
+        flag = ImageTk.PhotoImage(img)
+        flag_cache[alpha2] = flag
+        return flag
+    except Exception as e:
+        print(f"Error cargando bandera para {alpha2}: {e}")
+        return None
+
+def load_countries_from_github():
+    global root  # Hacemos referencia al root global para asegurar que esté disponible
+
+    try:
+        response = requests.get(COUNTRIES_DATA_URL)
+        response.raise_for_status()
+        data = response.json()  # Esto es ahora una lista de países
+
+        countries = []
+        for info in data:
+            country = {
+                "alpha2": info.get("alpha2", "").upper(),
+                "alpha3": info.get("alpha3", ""),
+                "name": info.get("name", ""),
+                "flag": None  # La cargaremos luego
+            }
+
+            # Cargar bandera desde GitHub (24x24 PNG)
+            flag_url = f"{FLAGS_BASE_URL}{info['alpha2'].lower()}.png"
+            print(f"Intentando cargar bandera de {country['name']} desde: {flag_url}")
+            # Retrasar la carga de las banderas hasta que el root esté listo
+            if root:  # Comprobamos si root está definido
+                try:
+                    flag_response = requests.get(flag_url)
+                    flag_response.raise_for_status()
+                    img = Image.open(BytesIO(flag_response.content)).resize((24, 24))
+                    country["flag"] = ImageTk.PhotoImage(img)
+                except requests.exceptions.RequestException as e:
+                    print(f"No se pudo cargar la bandera de {country['name']}. Error de solicitud: {e}")
+                    country["flag"] = None
+                except Exception as e:
+                    print(f"No se pudo cargar la bandera de {country['name']}. Error desconocido: {e}")
+                    country["flag"] = None
+
+            countries.append(country)
+
+        return countries
+
+    except Exception as e:
+        print(f"Error al cargar países: {e}")
+        return []
+  
 def choose_backend():
     """
     Función que crea una ventana para que el usuario elija entre dos backends disponibles: ASM o C.
@@ -185,8 +262,10 @@ def calculate_gini():
         - Modifica la lista global `no_data_countries` para incluir los países sin datos.
         - Muestra advertencias e información al usuario a través de cuadros de mensaje.
     """
-    global no_data_countries  # Usar la lista global
+    global gini_dict, no_data_countries
+
     selected_countries = listbox.curselection()
+    
     if not selected_countries:
         messagebox.showwarning("Warning", "Please select at least one country.")
         return
@@ -219,6 +298,41 @@ def calculate_gini():
         return
 
     plot_graph()
+
+    # global no_data_countries  # Usar la lista global
+    # selected_countries = listbox.curselection()
+    # if not selected_countries:
+    #     messagebox.showwarning("Warning", "Please select at least one country.")
+    #     return
+
+    # gini_dict.clear()  # Limpia el diccionario previo
+    # valid_countries = 0  # Contador para países con datos válidos
+
+    # for index in selected_countries:
+    #     country = countries[index]
+    #     country_name = country['name']
+
+    #     # Si el país ya se sabe que no tiene datos, omitirlo sin mostrar mensaje
+    #     if country_name in no_data_countries:
+    #         continue
+
+    #     gini_over_years = get_gini(country['alpha3'])
+    #     if gini_over_years is not None and gini_over_years:  # Solo si hay datos válidos
+    #         if valid_countries < 5:  # Asegura no superar el límite de 5 países con datos
+    #             gini_dict[country_name] = gini_over_years
+    #             valid_countries += 1
+    #         else:
+    #             messagebox.showwarning("Warning", f"Maximum 5 countries with available data reached. Skipping {country_name}.")
+    #     else:
+    #         # Agregar el país a la lista de no_data_countries y mostrar mensaje solo la primera vez
+    #         no_data_countries.add(country_name)
+    #         messagebox.showinfo("Info", f"No data available for {country_name}.")
+
+    # if not gini_dict:
+    #     messagebox.showwarning("Warning", "No valid data available for selected countries.")
+    #     return
+
+    # plot_graph()
 
 def plot_graph():
     """
@@ -287,7 +401,7 @@ def plot_graph():
     # Redibujar sin destruir
     canvas.draw()
 
-def create_gui():
+def create_gui(countries):
     """
     Crea la interfaz gráfica de usuario (GUI) para seleccionar países y calcular el índice de Gini.
 
@@ -381,15 +495,12 @@ if __name__ == "__main__":
     ax = None
     canvas = None
 
-    # Cargar la lista de países desde la API con fallback al archivo JSON
-    try:
-        countries = get_countries_from_api()
-        if not countries:
-            raise ValueError("Lista vacía desde API")
-    except:
-        print("No se pudo cargar desde la API, usando archivo local.")
-        with open("../data/countries.json") as json_file:
-            countries = json.load(json_file)
+    countries = load_countries_from_github()
 
-    init_library()
-    create_gui()
+    if not countries:
+        messagebox.showerror("Error", "No se pudieron cargar los países.")
+    else:
+        init_library()
+        create_gui(countries)
+
+    

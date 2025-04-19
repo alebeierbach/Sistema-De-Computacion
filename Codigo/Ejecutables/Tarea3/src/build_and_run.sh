@@ -23,25 +23,10 @@ mv libgini_asm.so ../include/
 echo "Verificando el archivo generado:"
 file ../include/libgini_asm.so
 
-# Paso 6: Ejecutar el servidor Flask en segundo plano
-echo "Iniciando la API Flask..."
-cd ../api
-python3 server.py &  # ← se ejecuta en segundo plano
-FLASK_PID=$!
-cd ../src
-
-# Esperar un poco para que Flask arranque (opcional)
-sleep 2
-
-# Paso 7: Regenerar el archivo countries.json
-echo "Regenerando data/countries.json desde la API..."
-mkdir -p ../data
-curl -s http://127.0.0.1:5000/paises -o ../data/countries.json
-
-# Paso 8: Ejecutar el programa principal en Python
+# Paso 6: Ejecutar el programa principal en Python
 echo "Ejecutando la app GINI..."
 python3 main.py
 
-# Paso 8: Al cerrar la app, matar el servidor Flask
+# Paso 7: Al cerrar la app, matar el servidor Flask
 echo "Finalizando la API Flask..."
 kill $FLASK_PID
