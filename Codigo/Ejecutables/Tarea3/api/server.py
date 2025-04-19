@@ -1,11 +1,37 @@
+"""
+Con este programa se cargan los datos del archivo .json a un servidor
+para consultar los datos desde ahí.
+En caso de falla, se utiliza coutries.json.
+"""
+
 from flask import Flask, jsonify, request
+import json
+import os
 
 app = Flask(__name__)
 
-# Base de datos en memoria (lista)
-paises = []
+# Ruta del archivo JSON
+DATA_FILE = os.path.join(os.path.dirname(__file__), '../data/countries.json')
 
-@app.get("/") # Se debe agregar para que no aparezca el Not Found!
+# Cargar países desde archivo
+def load_data():
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return []
+
+# Guardar países en archivo
+def save_data(paises):
+    with open(DATA_FILE, 'w', encoding='utf-8') as f:
+        json.dump(paises, f, indent=4)
+
+# Base de datos en memoria
+paises = load_data()
+
+# Ruta base
+@app.get("/")
+def home():
+    return jsonify({"mensaje": "API de países activa"})
 
 # Obtener todos los países
 @app.route('/paises', methods=['GET'])
@@ -27,6 +53,7 @@ def add_pais():
     if any(p['id'] == data['id'] for p in paises):
         return jsonify({'mensaje': 'ID ya existe'}), 400
     paises.append(data)
+    save_data(paises)
     return jsonify(data), 201
 
 # Actualizar un país
@@ -36,6 +63,7 @@ def update_pais(id):
     for idx, pais in enumerate(paises):
         if pais['id'] == id:
             paises[idx] = data
+            save_data(paises)
             return jsonify(data)
     return jsonify({'mensaje': 'País no encontrado'}), 404
 
@@ -44,6 +72,7 @@ def update_pais(id):
 def delete_pais(id):
     global paises
     paises = [p for p in paises if p['id'] != id]
+    save_data(paises)
     return jsonify({'mensaje': 'País eliminado'})
 
 if __name__ == '__main__':
