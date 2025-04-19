@@ -1,0 +1,94 @@
+import pytest
+from unittest.mock import patch, Mock
+from debug.debug import get_flag_image, flag_cache
+
+@patch("debug.debug.ImageTk.PhotoImage")
+@patch("debug.debug.Image.open")
+@patch("debug.debug.requests.get")
+def test_get_flag_image(mock_get, mock_open, mock_photoimage):
+    """
+    Test básico para la función get_flag_image cuando obtiene la bandera correctamente.
+    """
+    # Setup
+    mock_response = Mock()
+    mock_response.content = b"fake_image_bytes"
+    mock_get.return_value = mock_response
+
+    mock_img = Mock()
+    mock_open.return_value = mock_img
+    mock_photoimage.return_value = "fake_flag_image"
+
+    alpha2 = "US"
+    flag = get_flag_image(alpha2)
+
+    # Asegurarse de que la bandera sea la imagen falsa.
+    assert flag == "fake_flag_image"
+    
+    # Verificar que el código de país haya sido almacenado en el cache.
+    assert alpha2 in flag_cache
+
+
+@patch("debug.debug.ImageTk.PhotoImage")
+@patch("debug.debug.Image.open")
+@patch("debug.debug.requests.get")
+def test_get_flag_image_from_cache(mock_get, mock_open, mock_photoimage):
+    """
+    Verifica que si la bandera ya está en el cache, se devuelva desde ahí y no se haga una nueva solicitud.
+    """
+    # Simulamos que la bandera ya está en el cache.
+    flag_cache["US"] = "cached_flag_image"
+
+    # Llamamos a la función para obtener la bandera.
+    alpha2 = "US"
+    flag = get_flag_image(alpha2)
+
+    # Asegurarnos de que la bandera venga del cache.
+    assert flag == "cached_flag_image"
+    
+    # Verificar que no se hizo la solicitud HTTP.
+    mock_get.assert_not_called()
+
+
+@patch("debug.debug.ImageTk.PhotoImage")
+@patch("debug.debug.Image.open")
+@patch("debug.debug.requests.get")
+def test_get_flag_image_request_error(mock_get, mock_open, mock_photoimage):
+    """
+    Verifica que si la solicitud falla, la función devuelva None.
+    """
+    # Limpiamos el cache antes de empezar la prueba
+    flag_cache.clear()
+
+    # Simulamos un error en la solicitud HTTP.
+    mock_get.side_effect = Exception("Error en la conexión")
+    
+    alpha2 = "US"
+    flag = get_flag_image(alpha2)
+
+    # Asegurarnos de que la función devuelva None cuando ocurra un error.
+    assert flag is None
+
+
+@patch("debug.debug.ImageTk.PhotoImage")
+@patch("debug.debug.Image.open")
+@patch("debug.debug.requests.get")
+def test_get_flag_image_invalid_country(mock_get, mock_open, mock_photoimage):
+    """
+    Verifica que si se pasa un código de país inválido, la función devuelva None.
+    """
+    # Limpiamos el cache antes de empezar la prueba
+    flag_cache.clear()
+
+    # Simulamos que la respuesta para un país inválido no tiene contenido de imagen.
+    mock_response = Mock()
+    mock_response.content = b""  # Sin imagen
+    mock_get.return_value = mock_response
+    
+    # Hacemos que PhotoImage devuelva None si la respuesta está vacía
+    mock_photoimage.return_value = None
+    
+    alpha2 = "ZZ"  # Código de país no válido
+    flag = get_flag_image(alpha2)
+    
+    # Asegurarse de que la función devuelva None si el país no es válido.
+    assert flag is None
