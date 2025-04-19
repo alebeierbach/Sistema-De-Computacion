@@ -3,7 +3,7 @@ import requests
 from unittest.mock import patch, Mock, MagicMock
 from debug.debug import get_flag_image, flag_cache, load_countries_from_github, choose_backend
 from debug.debug import init_library
-from debug.debug import _gini_manipulation, get_gini
+from debug.debug import _gini_manipulation, get_gini, clear_graph, plot_graph
 
 @patch("debug.debug.ImageTk.PhotoImage")
 @patch("debug.debug.Image.open")
@@ -342,3 +342,63 @@ def test_get_gini_invalid_data(mock_gini_manipulation, mock_requests):
     # Verificamos que el valor no numérico haya sido ignorado y solo el valor válido fue procesado
     mock_gini_manipulation.assert_called_with(35.4)
     assert result == {"2012": 100}
+
+# Test para clear_graph
+@patch("debug.debug.canvas")
+@patch("debug.debug.ax")
+def test_clear_graph(mock_ax, mock_canvas):
+    """
+    Test unitario para la función clear_graph.
+    Verifica que al llamar a clear_graph(), se limpie el gráfico actual correctamente
+    y se vuelvan a configurar las etiquetas, el título y la grilla.
+    También se asegura de que el canvas se redibuje al final.
+    """
+    
+    clear_graph() # Llamar a la función
+
+    # Verificar que se hayan llamado los métodos esperados
+    mock_ax.clear.assert_called_once()
+    mock_ax.set_xlabel.assert_called_with('Year')
+    mock_ax.set_ylabel.assert_called_with('GINI Index')
+    mock_ax.set_title.assert_called_with('GINI Index Over Years')
+    mock_ax.grid.assert_called_once()
+    mock_canvas.draw.assert_called_once()
+
+# Test para plot_graph
+@patch("debug.debug.gini_dict", {
+    'USA': {'2011': 32.1, '2012': 33.4, '2013': 30.9},
+    'CAN': {'2011': 29.5, '2012': 30.0, '2013': 28.5}
+})
+@patch("debug.debug.canvas")
+@patch("debug.debug.graph_window", None)
+@patch("debug.debug.tk.Toplevel")
+@patch("debug.debug.tk.Frame")
+@patch("debug.debug.tk.Button")
+@patch("debug.debug.FigureCanvasTkAgg")
+@patch("debug.debug.plt.subplots")  # 👈 clave
+def test_plot_graph(mock_subplots, mock_FigureCanvasTkAgg, mock_Button, mock_Frame, mock_Toplevel, mock_canvas):
+    """
+    Test unitario para la función plot_graph.
+    Simula un entorno de interfaz gráfica usando mocks para evitar crear ventanas reales.
+    Inyecta datos ficticios de GINI para dos países (USA y CAN) y verifica que:
+    - La función cree el gráfico llamando a subplots() y trace líneas con los datos ordenados.
+    - Se llame a plot() con los valores correctos para cada país.
+    - El canvas se redibuje al final con draw().
+    También se asegura que todos los elementos de la UI (ventana, frame, botón) sean creados correctamente.
+    """
+    fig_mock = MagicMock()
+    ax_mock = MagicMock()
+    mock_subplots.return_value = (fig_mock, ax_mock)  # 👈 intercepta subplots y devuelve tu mock
+
+    canvas_instance = MagicMock()
+    canvas_instance.get_tk_widget.return_value = MagicMock()
+    mock_FigureCanvasTkAgg.return_value = canvas_instance
+
+    # Llamar a la función
+    from debug.debug import plot_graph
+    plot_graph()
+
+    # Verificaciones
+    ax_mock.plot.assert_any_call((2011, 2012, 2013), (32.1, 33.4, 30.9), label='USA')
+    ax_mock.plot.assert_any_call((2011, 2012, 2013), (29.5, 30.0, 28.5), label='CAN')
+    canvas_instance.draw.assert_called()

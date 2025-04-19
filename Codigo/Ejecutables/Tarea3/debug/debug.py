@@ -1,4 +1,6 @@
 # debug/debug.py
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import matplotlib.pyplot as plt
 
 from PIL import Image, ImageTk
 import requests
@@ -11,6 +13,14 @@ flag_cache = {}
 
 # --- Variables globales ---
 gini_function = None
+gini_dict = {}
+graph_window = None
+graph_canvas = None
+fig = None
+ax = None
+canvas = None
+countries = []  # Lista de países cargada desde GitHub
+selected_country = None
 
 # URL base para obtener las banderas
 FLAGS_BASE_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/flags/48x48/"
@@ -248,3 +258,113 @@ def get_gini(country_code):
     except (requests.RequestException, IndexError, ValueError) as e:
         print(f"Error fetching Gini index for {country_code}: {e}")
         return None  # Si algo falla, devuelve None
+    
+def clear_graph():
+    global gini_dict
+    gini_dict.clear()
+    if ax is not None:
+        ax.clear()
+        ax.set_xlabel('Year')
+        ax.set_ylabel('GINI Index')
+        ax.set_title('GINI Index Over Years')
+        ax.grid(True)
+        canvas.draw()
+
+def plot_graph():
+    """
+    Dibuja el gráfico del índice de Gini (obtenido desde la API del Banco Mundial) para los países seleccionados.
+
+    Esta función genera un gráfico utilizando `matplotlib` que muestra la evolución del índice de Gini a lo largo de los años
+    para los países almacenados en el diccionario `gini_dict`. Si la ventana del gráfico no existe o ha sido cerrada, se crea una nueva.
+
+    El gráfico se actualiza con los datos actuales, mostrando una línea por cada país, con los años en el eje X y el índice de Gini
+    en el eje Y. También ajusta las escalas de los ejes según los valores disponibles.
+
+    Returns:
+        None: La función no devuelve ningún valor. El gráfico se dibuja directamente en una ventana de la interfaz gráfica.
+
+    Side effects:
+        - Modifica la ventana y el lienzo globales `graph_window`, `graph_canvas`, y `canvas`.
+        - Redibuja el gráfico en la ventana si ya existe o si se crea una nueva.
+    """
+    global graph_window, graph_canvas, fig, ax, canvas
+
+    # Crear ventana solo si no existe o fue cerrada
+    if graph_window is None or not graph_window.winfo_exists():
+        graph_window = tk.Toplevel()
+        graph_window.title("GINI Index Graph")
+
+        graph_canvas = tk.Frame(graph_window)
+        graph_canvas.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
+
+        fig, ax = plt.subplots(figsize=(8, 6))
+        canvas = FigureCanvasTkAgg(fig, master=graph_canvas)
+        canvas.draw()
+        canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+
+        # En plot_graph(), después de crear graph_canvas
+        clear_button = tk.Button(graph_canvas, text="Clear Graph", command=clear_graph)
+        clear_button.pack(side=tk.BOTTOM, pady=5)
+    else:
+        # Limpiar solo las líneas y leyendas, pero mantener otros elementos como etiquetas
+        for line in ax.get_lines():
+            line.remove()
+        ax.get_legend().remove() if ax.get_legend() else None
+    
+    # # Limpiar solo el gráfico, no destruir el widget
+    # ax.clear()
+
+    all_sorted_values = []
+    all_years = []  # Agregado
+
+    for country, gini_over_years in gini_dict.items():
+        years = list(map(int, gini_over_years.keys()))
+        values = list(gini_over_years.values())
+
+        try:
+            # Asegurarse de que todos los valores sean numéricos y graficables
+            if not all(isinstance(v, (int, float)) for v in values):
+                raise ValueError("Algunos valores no son numéricos o graficables")
+            
+            # Verificar que haya al menos 2 puntos de datos para graficar
+            if len(years) < 2:
+                del gini_dict[country]
+                print(f"Removed {country} from gini_dict: Insufficient data (less than 2 points).")
+                continue
+            
+            sorted_years, sorted_values = zip(*sorted(zip(years, values)))
+            if sorted_years and sorted_values:  # Asegurarse de que haya datos válidos
+                ax.plot(sorted_years, sorted_values, label=country)
+                all_sorted_values.extend(sorted_values)
+                all_years.extend(sorted_years)
+            else:
+                # Si no hay datos válidos, eliminamos el país de gini_dict
+                del gini_dict[country]
+                print(f"Removed {country} from gini_dict due to no valid data after processing.")
+        except (ValueError, TypeError) as e:
+            # Si falla el procesamiento, eliminamos el país de gini_dict
+            del gini_dict[country]
+            print(f"Removed {country} from gini_dict due to error: {e}")
+
+    if all_sorted_values and all_years:  # Solo si hay datos
+        min_value = int(min(all_sorted_values))
+        max_value = int(max(all_sorted_values))
+        ax.set_yticks(range(min_value, max_value + 1, 1))
+        ax.set_xticks(range(min(all_years), max(all_years) + 1, 1))
+    else:
+        ax.set_xlabel('Year')
+        ax.set_ylabel('GINI Index')
+        ax.set_title('GINI Index Over Years')
+        ax.grid(True)
+        canvas.draw()
+        return
+    
+    # Configurar etiquetas y leyenda (se recrean para reflejar todos los países)
+    ax.set_xlabel('Year')
+    ax.set_ylabel('GINI Index')
+    ax.set_title('GINI Index Over Years')
+    ax.legend()
+    ax.grid(True)
+
+    # Redibujar sin destruir
+    canvas.draw()
