@@ -13,7 +13,6 @@ Fuente de datos:
     - World Bank API: https://api.worldbank.org/v2/en/
     - Countries JSON: https://github.com/stefangabos/world_countries/tree/master
 """
-import json
 import ctypes
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
@@ -27,7 +26,6 @@ from io import BytesIO
 # --- Constantes para las URLs de GitHub ---
 COUNTRIES_DATA_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/countries/en/countries.json"
 FLAGS_BASE_URL = "https://raw.githubusercontent.com/stefangabos/world_countries/master/data/flags/24x24/"
-
 
 # --- Variables globales ---
 libgini = None
@@ -80,21 +78,21 @@ def load_countries_from_github():
             }
 
             # Cargar bandera desde GitHub (24x24 PNG)
-            flag_url = f"{FLAGS_BASE_URL}{info['alpha2'].lower()}.png"
-            print(f"Intentando cargar bandera de {country['name']} desde: {flag_url}")
-            # Retrasar la carga de las banderas hasta que el root esté listo
-            if root:  # Comprobamos si root está definido
-                try:
-                    flag_response = requests.get(flag_url)
-                    flag_response.raise_for_status()
-                    img = Image.open(BytesIO(flag_response.content)).resize((24, 24))
-                    country["flag"] = ImageTk.PhotoImage(img)
-                except requests.exceptions.RequestException as e:
-                    print(f"No se pudo cargar la bandera de {country['name']}. Error de solicitud: {e}")
-                    country["flag"] = None
-                except Exception as e:
-                    print(f"No se pudo cargar la bandera de {country['name']}. Error desconocido: {e}")
-                    country["flag"] = None
+            # flag_url = f"{FLAGS_BASE_URL}{info['alpha2'].lower()}.png"
+            # print(f"Intentando cargar bandera de {country['name']} desde: {flag_url}")
+            # # Retrasar la carga de las banderas hasta que el root esté listo
+            # if root:  # Comprobamos si root está definido
+            #     try:
+            #         flag_response = requests.get(flag_url)
+            #         flag_response.raise_for_status()
+            #         img = Image.open(BytesIO(flag_response.content)).resize((24, 24))
+            #         country["flag"] = ImageTk.PhotoImage(img)
+            #     except requests.exceptions.RequestException as e:
+            #         print(f"No se pudo cargar la bandera de {country['name']}. Error de solicitud: {e}")
+            #         country["flag"] = None
+            #     except Exception as e:
+            #         print(f"No se pudo cargar la bandera de {country['name']}. Error desconocido: {e}")
+            #         country["flag"] = None
 
             countries.append(country)
 
@@ -419,31 +417,138 @@ def create_gui(countries):
         - Llama a `calculate_gini()` cuando el usuario presiona el botón "Get GINI".
         - Llama a `on_closing()` cuando el usuario cierra la ventana.
     """
+    # global listbox, root, button_calculate
+
+    # root = tk.Tk()
+    # root.title("Country GINI Index Calculator")
+
+    # # Frame for the search bar and listbox
+    # listbox_frame = tk.Frame(root, padx=20, pady=20)
+    # listbox_frame.pack(fill=tk.BOTH, expand=True)  # Fill entire space
+
+    # listbox_font = ('Helvetica', 14, 'bold')  # Set the font family and size
+    # listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)  # Apply font to listbox
+    # for country in countries:
+    #     listbox.insert(tk.END, country['name'])
+    # listbox.pack(fill=tk.BOTH, expand=True)  # Fill entire space
+
+    # # Create a button frame to ensure the button stays visible
+    # button_frame = tk.Frame(root)
+    # button_frame.pack(fill=tk.X)
+    # button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
+    # button_calculate.pack(side=tk.BOTTOM)
+
+    # # Bind a function to the window close event to ensure proper termination
+    # root.protocol("WM_DELETE_WINDOW", on_closing)
+
+    # root.mainloop()
+    # global listbox, root, button_calculate
+
+    # root = tk.Tk()
+    # root.title("Country GINI Index Calculator")
+
+    # # Frame principal que contiene la lista y la bandera
+    # main_frame = tk.Frame(root, padx=20, pady=20)
+    # main_frame.pack(fill=tk.BOTH, expand=True)
+
+    # # Frame para el Listbox (colgado de main_frame)
+    # listbox_frame = tk.Frame(main_frame)
+    # listbox_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+    # listbox_font = ('Helvetica', 14, 'bold')
+    # listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)
+    # for country in countries:
+    #     listbox.insert(tk.END, country['name'])
+    # listbox.pack(fill=tk.BOTH, expand=True)
+
+    # # Frame para la bandera (también colgado de main_frame)
+    # flag_frame = tk.Frame(main_frame, padx=20)
+    # flag_frame.pack(side=tk.RIGHT, fill=tk.Y)
+
+    # flag_label = tk.Label(flag_frame)
+    # flag_label.pack(pady=10)
+
+    # # Mostrar la bandera al seleccionar un país
+    # def on_country_select(event):
+    #     selected_indices = listbox.curselection()
+    #     if selected_indices:
+    #         first_index = selected_indices[0]
+    #         selected_country = countries[first_index]
+    #         flag_image = selected_country.get("flag")
+    #         if flag_image:
+    #             flag_label.config(image=flag_image)
+    #             flag_label.image = flag_image  # Evita que Python la elimine por recolección de basura
+
+    # listbox.bind("<<ListboxSelect>>", on_country_select)
+
+    # # Botón inferior
+    # button_frame = tk.Frame(root)
+    # button_frame.pack(fill=tk.X)
+    # button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
+    # button_calculate.pack(side=tk.BOTTOM)
+
+    # root.protocol("WM_DELETE_WINDOW", on_closing)
+    # root.mainloop()
     global listbox, root, button_calculate
 
     root = tk.Tk()
     root.title("Country GINI Index Calculator")
 
-    # Frame for the search bar and listbox
-    listbox_frame = tk.Frame(root, padx=20, pady=20)
-    listbox_frame.pack(fill=tk.BOTH, expand=True)  # Fill entire space
+    # Cargamos las banderas ahora que root ya existe
+    for country in countries:
+        try:
+            flag_url = f"{FLAGS_BASE_URL}{country['alpha2'].lower()}.png"
+            response = requests.get(flag_url)
+            response.raise_for_status()
+            img = Image.open(BytesIO(response.content)).resize((24, 24))
+            country["flag"] = ImageTk.PhotoImage(img)
+        except Exception as e:
+            print(f"No se pudo cargar la bandera de {country['name']}: {e}")
+            country["flag"] = None
 
-    listbox_font = ('Helvetica', 14, 'bold')  # Set the font family and size
-    listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)  # Apply font to listbox
+    # Frame principal que contiene la lista y la bandera
+    main_frame = tk.Frame(root, padx=20, pady=20)
+    main_frame.pack(fill=tk.BOTH, expand=True)
+
+    # Frame para el Listbox (colgado de main_frame)
+    listbox_frame = tk.Frame(main_frame)
+    listbox_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+    listbox_font = ('Helvetica', 14, 'bold')
+    listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, font=listbox_font)
     for country in countries:
         listbox.insert(tk.END, country['name'])
-    listbox.pack(fill=tk.BOTH, expand=True)  # Fill entire space
+    listbox.pack(fill=tk.BOTH, expand=True)
 
-    # Create a button frame to ensure the button stays visible
+    # Frame para la bandera (también colgado de main_frame)
+    flag_frame = tk.Frame(main_frame, padx=20)
+    flag_frame.pack(side=tk.RIGHT, fill=tk.Y)
+
+    flag_label = tk.Label(flag_frame)
+    flag_label.pack(pady=10)
+
+    # Mostrar la bandera al seleccionar un país
+    def on_country_select(event):
+        selected_indices = listbox.curselection()
+        if selected_indices:
+            first_index = selected_indices[0]
+            selected_country = countries[first_index]
+            flag_image = selected_country.get("flag")
+            if flag_image:
+                flag_label.config(image=flag_image)
+                flag_label.image = flag_image
+
+    listbox.bind("<<ListboxSelect>>", on_country_select)
+
+    # Botón inferior
     button_frame = tk.Frame(root)
     button_frame.pack(fill=tk.X)
     button_calculate = tk.Button(button_frame, text="Get GINI", command=calculate_gini)
     button_calculate.pack(side=tk.BOTTOM)
 
-    # Bind a function to the window close event to ensure proper termination
     root.protocol("WM_DELETE_WINDOW", on_closing)
-
     root.mainloop()
+
 
 def on_closing():
     """
