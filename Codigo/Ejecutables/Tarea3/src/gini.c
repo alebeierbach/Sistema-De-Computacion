@@ -12,16 +12,15 @@
 // /* External declaration of the assembly function */
 extern int gini_manipulation_asm(float gini_index);
 
-int _gini_manipulation(float gini_index) 
+int _gini_manipulation_asm(float gini_index) 
 {
     /* Call the assembly function */
     return gini_manipulation_asm(gini_index);
 }
 
-
 // Pure C code
-// int _gini_manipulation(float gini_index) 
-// {
-//     int gini_index_int = (int)gini_index;
-//     return gini_index_int + 1;
-// }
+int _gini_manipulation_C(float gini_index) 
+{
+    int gini_index_int = (int)gini_index;
+    return gini_index_int + 1;
+}

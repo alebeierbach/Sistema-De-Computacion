@@ -1,9 +1,9 @@
 # Sistema de Computación
 
 ## Profesores
-* Miguel Ángel Solinas
-* Javier Alejandro Jorge
-* Lamberti, Germán Andrés
+* Mag. Ing. Solinas, Miguel Ángel
+* Ing. Jorge, Javier Alejandro
+* Ing. Lamberti, Germán Andrés
 
 ## Integrantes
 * Arrieta, Gabriel
@@ -11,9 +11,11 @@
 * Mugni, Juan Mauricio
 
 ## Tareas
-
 * [Tarea N° 1](/Informes/Tarea1.pdf)
 * [Tarea N° 2](/Informes/Tarea2.pdf)
 * [Tarea N° 3](/Informes/Tarea3.pdf)
 * [Tarea N° 4](/Informes/Tarea4.pdf)
 
+## Códigos del profesor
+* [Ej_overflow_1](/Codigo/Ejecutables/Buffer_Overflow_Vulnerability)
+* [Ej_overflow_2](/Codigo/Ejecutables/Buffer_Overflow_Vulnerability2)

@@ -25,15 +25,25 @@
 **/*.d
 **/*.lst
 **/*.log
+**/*.out
+**/*.exe
+**/*.dll
+**/Ej_overflow_1
+**/Ej_overflow_2
 
 # Ignorar archivos de depuración
 **/*.su
 **/*.idb
 **/*.pdb
 
-# Ignorar archivos de entorno virtual y dependencias
+# Ignorar entornos virtuales
 **/venv/
+
+# Ignorar directorios de caché de Python y pytest
 **/__pycache__/
+**/.pytest_cache/
+
+# Ignorar archivos de caché de Python
 **/*.pyc
 **/*.pyo
 **/*.pyd
@@ -65,6 +75,13 @@
 **/Makefile
 **/CMakeFiles/
 
+
+# Archivos de depuración o dumps
+core
+**/*.core
+**/*.stackdump
+
 # Ignorar archivos de sistema
 .DS_Store
 Thumbs.db
+
