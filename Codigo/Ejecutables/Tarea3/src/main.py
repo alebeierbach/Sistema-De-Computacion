@@ -193,7 +193,7 @@ def get_gini(country_code):
 
     try:
         # Construye la URL para la API del Banco Mundial
-        url = f"https://api.worldbank.org/v2/en/country/{country_code}/indicator/SI.POV.GINI?format=json&date=2011:2020&per_page=32500&page=1"
+        url = f"https://api.worldbank.org/v2/en/country/{country_code}/indicator/SI.POV.GINI?format=json&date=1960:2025&per_page=32500&page=1"
         
         # Realiza la petición HTTP
         response = requests.get(url)
@@ -409,7 +409,8 @@ def plot_graph():
         min_value = int(min(all_sorted_values))
         max_value = int(max(all_sorted_values))
         ax.set_yticks(range(min_value, max_value + 1, 1))
-        ax.set_xticks(range(min(all_years), max(all_years) + 1, 1))
+        ax.set_xticks(range(min(all_years), max(all_years) + 1, 5))
+        plt.setp(ax.get_xticklabels(), rotation=45) # Rotar etiquetas X
     else:
         ax.set_xlabel('Year')
         ax.set_ylabel('GINI Index')

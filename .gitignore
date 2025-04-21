@@ -35,6 +35,7 @@
 **/*.su
 **/*.idb
 **/*.pdb
+**/*.prof
 
 # Ignorar entornos virtuales
 **/venv/
