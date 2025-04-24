@@ -19,3 +19,12 @@
 ## Códigos del profesor
 * [Ej_overflow_1](/Codigo/Ejecutables/Buffer_Overflow_Vulnerability)
 * [Ej_overflow_2](/Codigo/Ejecutables/Buffer_Overflow_Vulnerability2)
+
+## Entorno Conda recomendado
+
+Este proyecto utiliza el entorno Conda llamado **`siscomp_env`**, configurado con **Python 3.11.7**.  
+Para activarlo, ejecutar:
+
+```bash
+conda activate siscomp_env
+```
