@@ -13,4 +13,4 @@ mate-terminal -- qemu-system-i386 -fda main.img -boot a -s -S -monitor stdio
 echo "  -> Launching GDB linked with QEMU..."
 mate-terminal -- gdb -x gdb.gdb
 
-#;
+#comentario;
