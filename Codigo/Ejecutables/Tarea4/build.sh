@@ -12,3 +12,5 @@ mate-terminal -- qemu-system-i386 -fda main.img -boot a -s -S -monitor stdio
 # Open a new terminal window and execute GDB
 echo "  -> Launching GDB linked with QEMU..."
 mate-terminal -- gdb -x gdb.gdb
+
+#;
