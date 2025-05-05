@@ -38,7 +38,8 @@ gdt_start:
         .word 0xffff                    /* Segment limit (lower 16 bits) */
         .word 0x0                       /* Base address (lower 16 bits) */
         .byte 0x0                       /* Base address (middle 8 bits) */
-        .byte 0b10010010                /* Flags: Present, Privilege Level 0, Data Segment, Readable, Writable */
+        ; .byte 0b10010010                /* Flags: Present, Privilege Level 0, Data Segment, Readable, Writable */
+        .byte 0b10010000                /* ; Modified to Read Only */
         .byte 0b11001111                /* Flags: Granularity (4KB), 32-bit mode, Limit (upper 4 bits) */
         .byte 0x0                       /* Base address (upper 8 bits) */
 
