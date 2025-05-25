@@ -74,7 +74,6 @@
 **/CMakeLists.txt.user
 **/CMakeCache.txt
 **/cmake_install.cmake
-**/Makefile
 **/CMakeFiles/
 
 
@@ -87,3 +86,39 @@ core
 .DS_Store
 Thumbs.db
 
+# Otros archivos
+.vscode/
+**/module/MOK.priv
+**/module/MOK.der
+**/Module.symvers
+**/modules.order
+
+# Archivos generados automáticamente por la compilación del módulo del kernel
+**/*.ko
+**/*.mod.c
+**/*.mod.o
+**/*.mod
+**/*.o
+**/*.o.d
+**/*.symvers
+**/*.order
+
+# Archivos de comandos generados
+**/*.ko.cmd
+**/*.mod.o.cmd
+**/*.mod.cmd
+**/*.o.cmd
+**/*.modules.order.cmd
+**/*.Module.symvers.cmd
+**/*.Modules.order.cmd
+**/mimodulo.mod
+**/description-pak
+
+**/*.deb
+**/*.tgz
+**/*.aux
+**/*.toc
+**/*.synctex.gz
+**/*.fdb_latexmk
+**/*.fls
+**/*.tex
