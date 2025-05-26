@@ -1,0 +1,146 @@
+Module                  Size  Used by
+hellomodule            12288  0
+rfcomm                102400  4
+snd_seq_dummy          12288  0
+snd_hrtimer            12288  1
+ccm                    20480  3
+qrtr                   53248  2
+nf_tables             376832  0
+libcrc32c              12288  1 nf_tables
+cmac                   12288  3
+algif_hash             12288  1
+algif_skcipher         16384  1
+af_alg                 32768  6 algif_hash,algif_skcipher
+bnep                   32768  2
+binfmt_misc            24576  1
+nls_iso8859_1          12288  1
+snd_ctl_led            24576  0
+ledtrig_audio          12288  1 snd_ctl_led
+snd_hda_codec_realtek   200704  1
+snd_hda_codec_hdmi     94208  1
+snd_hda_codec_generic   122880  1 snd_hda_codec_realtek
+uvcvideo              139264  0
+snd_hda_intel          61440  5
+videobuf2_vmalloc      20480  1 uvcvideo
+uvc                    12288  1 uvcvideo
+snd_intel_dspcfg       36864  1 snd_hda_intel
+snd_intel_sdw_acpi     16384  1 snd_intel_dspcfg
+videobuf2_memops       16384  1 videobuf2_vmalloc
+videobuf2_v4l2         36864  1 uvcvideo
+videodev              352256  2 videobuf2_v4l2,uvcvideo
+x86_pkg_temp_thermal    20480  0
+snd_hda_codec         204800  4 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec_realtek
+videobuf2_common       81920  4 videobuf2_vmalloc,videobuf2_v4l2,uvcvideo,videobuf2_memops
+intel_powerclamp       24576  0
+snd_hda_core          139264  5 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec,snd_hda_codec_realtek
+mc                     81920  4 videodev,videobuf2_v4l2,uvcvideo,videobuf2_common
+i915                 4288512  38
+snd_hwdep              20480  1 snd_hda_codec
+coretemp               24576  0
+rtl8723be             176128  0
+snd_pcm               192512  6 snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec,snd_hda_core
+btcoexist             290816  1 rtl8723be
+crct10dif_pclmul       12288  1
+snd_seq_midi           24576  0
+snd_seq_midi_event     16384  1 snd_seq_midi
+cmdlinepart            12288  0
+rtl8723_common         24576  1 rtl8723be
+polyval_clmulni        12288  0
+snd_rawmidi            57344  1 snd_seq_midi
+btusb                  77824  0
+snd_seq               118784  9 snd_seq_midi,snd_seq_midi_event,snd_seq_dummy
+btrtl                  32768  1 btusb
+rtl_pci                40960  1 rtl8723be
+btintel                57344  1 btusb
+polyval_generic        12288  1 polyval_clmulni
+btbcm                  24576  1 btusb
+spi_nor               163840  0
+rtlwifi               139264  4 rtl_pci,rtl8723be,btcoexist,rtl8723_common
+snd_seq_device         16384  3 snd_seq,snd_seq_midi,snd_rawmidi
+ghash_clmulni_intel    16384  0
+snd_timer              49152  3 snd_seq,snd_hrtimer,snd_pcm
+drm_buddy              20480  1 i915
+sha256_ssse3           32768  0
+processor_thermal_device_pci_legacy    12288  0
+ttm                   110592  1 i915
+mtd                    98304  3 spi_nor,cmdlinepart
+btmtk                  12288  1 btusb
+sha1_ssse3             32768  0
+mac80211             1744896  3 rtl_pci,rtl8723be,rtlwifi
+processor_thermal_device    20480  1 processor_thermal_device_pci_legacy
+aesni_intel           356352  6
+bluetooth            1032192  34 btrtl,btmtk,btintel,btbcm,bnep,btusb,rfcomm
+intel_rapl_msr         20480  0
+ecdh_generic           16384  2 bluetooth
+spi_intel_platform     12288  0
+spi_intel              32768  1 spi_intel_platform
+snd                   143360  22 snd_ctl_led,snd_hda_codec_generic,snd_seq,snd_seq_device,snd_hda_codec_hdmi,snd_hwdep,snd_hda_intel,snd_hda_codec,snd_hda_codec_realtek,snd_timer,snd_pcm,snd_rawmidi
+ecc                    45056  1 ecdh_generic
+cfg80211             1355776  2 rtlwifi,mac80211
+processor_thermal_wt_hint    16384  1 processor_thermal_device
+libarc4                12288  1 mac80211
+drm_display_helper    237568  1 i915
+processor_thermal_rfim    32768  1 processor_thermal_device
+processor_thermal_rapl    16384  1 processor_thermal_device
+mei_pxp                16384  0
+mei_hdcp               28672  0
+cec                    94208  2 drm_display_helper,i915
+crypto_simd            16384  1 aesni_intel
+intel_rapl_common      40960  2 intel_rapl_msr,processor_thermal_rapl
+cryptd                 24576  3 crypto_simd,ghash_clmulni_intel
+soundcore              16384  2 snd_ctl_led,snd
+processor_thermal_wt_req    12288  1 processor_thermal_device
+rapl                   20480  0
+hp_wmi                 36864  0
+processor_thermal_power_floor    12288  1 processor_thermal_device
+intel_cstate           24576  0
+processor_thermal_mbox    12288  4 processor_thermal_power_floor,processor_thermal_wt_req,processor_thermal_rfim,processor_thermal_wt_hint
+hp_accel               28672  0
+rc_core                73728  1 cec
+i2c_algo_bit           16384  1 i915
+int340x_thermal_zone    16384  1 processor_thermal_device
+intel_soc_dts_iosf     20480  1 processor_thermal_device_pci_legacy
+sparse_keymap          12288  1 hp_wmi
+lpc_ich                32768  0
+platform_profile       12288  1 hp_wmi
+i2c_i801               36864  0
+wmi_bmof               12288  0
+mei_me                 53248  2
+mei                   172032  5 mei_hdcp,mei_pxp,mei_me
+i2c_smbus              16384  1 i2c_i801
+int3400_thermal        24576  0
+acpi_thermal_rel       20480  1 int3400_thermal
+joydev                 32768  0
+input_leds             12288  0
+mac_hid                12288  0
+lis3lv02d              32768  1 hp_accel
+wireless_hotkey        12288  0
+acpi_pad              184320  0
+serio_raw              20480  0
+sch_fq_codel           24576  2
+msr                    12288  0
+parport_pc             53248  0
+ppdev                  24576  0
+lp                     28672  0
+parport                73728  3 parport_pc,lp,ppdev
+efi_pstore             12288  0
+nfnetlink              20480  2 nf_tables
+dmi_sysfs              24576  0
+ip_tables              32768  0
+x_tables               65536  1 ip_tables
+autofs4                57344  2
+hid_logitech_hidpp     65536  0
+hid_logitech_dj        36864  0
+hid_generic            12288  0
+usbhid                 77824  2 hid_logitech_dj,hid_logitech_hidpp
+hid                   180224  4 usbhid,hid_generic,hid_logitech_dj,hid_logitech_hidpp
+crc32_pclmul           12288  0
+r8169                 118784  0
+video                  77824  1 i915
+ahci                   49152  2
+psmouse               217088  0
+libahci                53248  1 ahci
+realtek                36864  1
+xhci_pci               24576  0
+xhci_pci_renesas       20480  1 xhci_pci
+wmi                    28672  3 hp_wmi,video,wmi_bmof
