@@ -7,7 +7,7 @@
 
 ## Integrantes
 * Arrieta, Gabriel
-* Beierbach, Alejandro
+* Beierbach, Alejo
 * Mugni, Juan Mauricio
 
 ## Tareas
